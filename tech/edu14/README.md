@@ -74,6 +74,12 @@ Selected banks can be expanded back into single-bit cells through
 `debank_buses`, and `debank_instances`. Wildcards such as
 `EDFF4_*` or `cpuregs*` are supported.
 
+After banking or debanking, the MBIT stage invokes `vlogFanout` again on
+the banked multibit cells before it regenerates `rtl.v`,
+`rtlnopwr.v`, and `rtlbb.v`. The post-MBIT pass can be controlled through
+`resize`, `resize_latency_ps`, `resize_load_ff`, and
+`resize_max_fanout`.
+
 Qflow selects the `__abc.lib` Liberty view for Yosys mapping. It contains
 every logical cell except the MUX8 family, which is retained in the full
 Liberty file for STA and explicit instantiation.

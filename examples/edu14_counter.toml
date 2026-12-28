@@ -25,11 +25,16 @@ tool = "yosys"
 nofanout = false
 fanout_latency_ps = 200
 fanout_load_ff = 30
+fanout_max_fanout = 16
 options = ""
 
 [mbit]
 enabled = true
 max_width = 4
+resize = true
+resize_latency_ps = 200
+resize_load_ff = 30
+resize_max_fanout = 16
 debank_types = []
 debank_buses = []
 debank_instances = []

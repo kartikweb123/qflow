@@ -328,15 +328,66 @@ def render_project_vars(project):
 
     latency = synthesis.get("fanout_latency_ps")
     load = synthesis.get("fanout_load_ff")
-    if latency is not None or load is not None:
+    max_fanout = synthesis.get("fanout_max_fanout")
+    if (
+        latency is not None
+        or load is not None
+        or max_fanout is not None
+    ):
         latency = 200 if latency is None else int(latency)
         load = 30 if load is None else float(load)
+        max_fanout = 16 if max_fanout is None else int(max_fanout)
+        if latency <= 0 or load <= 0 or max_fanout <= 0:
+            raise ValueError(
+                "[synthesis] fanout limits must be positive"
+            )
         lines.append(
             "set fanout_options = "
-            + tcsh_string(f"-l {latency} -c {load:g}")
+            + tcsh_string(
+                f"-l {latency} -c {load:g} -F {max_fanout}"
+            )
         )
 
     mbit = require_table(config, "mbit")
+    resize = mbit.get("resize", True)
+    if not isinstance(resize, bool):
+        raise ValueError("[mbit].resize must be true or false")
+    lines.append(
+        f"set mbit_resize = {1 if resize else 0}"
+    )
+
+    resize_latency = mbit.get(
+        "resize_latency_ps",
+        synthesis.get("fanout_latency_ps", 200),
+    )
+    resize_load = mbit.get(
+        "resize_load_ff",
+        synthesis.get("fanout_load_ff", 30),
+    )
+    resize_fanout = mbit.get(
+        "resize_max_fanout",
+        synthesis.get("fanout_max_fanout", 16),
+    )
+    resize_latency = int(resize_latency)
+    resize_load = float(resize_load)
+    resize_fanout = int(resize_fanout)
+    if (
+        resize_latency <= 0
+        or resize_load <= 0
+        or resize_fanout <= 0
+    ):
+        raise ValueError(
+            "[mbit] resize limits must be positive"
+        )
+    lines.append(
+        "set mbit_fanout_options = "
+        + tcsh_string(
+            f"-l {resize_latency} "
+            f"-c {resize_load:g} "
+            f"-F {resize_fanout}"
+        )
+    )
+
     if "max_width" in mbit:
         width = int(mbit["max_width"])
         if width not in (2, 4, 8):

@@ -121,6 +121,13 @@ if ( ! ${?mbit_debank_instances} ) then
    set mbit_debank_instances = ""
 endif
 
+if ( ! ${?mbit_resize} ) then
+   set mbit_resize = 1
+endif
+if ( ! ${?mbit_fanout_options} ) then
+   set mbit_fanout_options = "-l 200 -c 30 -F 16"
+endif
+
 echo "Banking ${floplist}, maximum width ${mbit_width}" \
    |& tee -a ${logfile}
 python3 ${banker} \
@@ -176,6 +183,71 @@ if ( "${techleffile}" != "" ) then
 endif
 
 cp ${outputv} ${sourcev}
+
+# Allow a second resizing pass after MBIT changes the cell inventory.
+if ( "x${mbit_resize}" != "x0" && "x${mbit_resize}" != "xfalse" ) then
+   echo "### Post-MBIT resizing ###" >> ${logfile}
+
+   set sepoption = ""
+   if ( ${?separator} ) then
+      if ( "x${separator}" == "x" ) then
+         set sepoption = "-s nullstring"
+      else
+         set sepoption = "-s ${separator}"
+      endif
+   endif
+
+   set bufoption = ""
+   if ( ${?bufcell} ) then
+      if ( "x${bufcell}" != "x" ) then
+         set bufoption = "-b ${bufcell} -i ${bufpin_in} -o ${bufpin_out}"
+      endif
+   endif
+   if ( ${?clkbufcell} ) then
+      if ( "x${clkbufcell}" != "x" ) then
+         if ( "x${bufoption}" != "x" ) then
+            set bufoption = "-b ${bufcell},${clkbufcell} -i ${bufpin_in},${clkbufpin_in} -o ${bufpin_out},${clkbufpin_out}"
+         else
+            set bufoption = "-b ${clkbufcell} -i ${clkbufpin_in} -o ${clkbufpin_out}"
+         endif
+      endif
+   endif
+
+   set nofanoutfile = ${synthdir}/${modulename}_nofanout
+   if ( ! -f ${nofanoutfile} ) then
+      (echo ${gndnet}; echo ${vddnet}) | tr ',' '\n' > ${nofanoutfile}
+   endif
+
+   set fanout = ${bindir}/vlogFanout
+   if ( ! -x ${fanout} ) then
+      echo "Error: vlogFanout not found." |& tee -a ${logfile}
+      cp ${backupv} ${sourcev}
+      echo "MBIT FLOW FAILED" >> ${logfile}
+      exit 1
+   endif
+
+   set sizedv = ${synthdir}/${modulename}_mbit_sized.v
+   rm -f ${sizedv}
+
+   echo "vlogFanout ${mbit_fanout_options} -I ${nofanoutfile} ${sepoption} -p ${libertyfile} ${bufoption}" \
+      >> ${logfile}
+   ${fanout} ${mbit_fanout_options} -I ${nofanoutfile} \
+      ${sepoption} -p ${libertyfile} ${bufoption} \
+      ${sourcev} ${sizedv} >>& ${logfile}
+   set fstatus = ${status}
+
+   if ( ${fstatus} != 0 || ! -f ${sizedv} ) then
+      echo "Post-MBIT vlogFanout failed; restoring original netlist." \
+         |& tee -a ${logfile}
+      cp ${backupv} ${sourcev}
+      rm -f ${sizedv}
+      echo "MBIT FLOW FAILED" >> ${logfile}
+      exit 1
+   endif
+
+   mv ${sizedv} ${sourcev}
+   echo "Post-MBIT resizing completed." |& tee -a ${logfile}
+endif
 
 set rtlv = ${synthdir}/${modulename}.rtl.v
 set nopwrv = ${synthdir}/${modulename}.rtlnopwr.v

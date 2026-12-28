@@ -60,6 +60,19 @@ debank_instances = ["qflow_mbit_EDFF2_000001"]
 Patterns use shell-style wildcards. A bank is debanked when any type, bus,
 or instance pattern matches.
 
+MBIT runs a second `vlogFanout` pass after banking and before regenerating
+the placement/STA netlists:
+
+```toml
+[mbit]
+resize = true
+resize_latency_ps = 200
+resize_load_ff = 30
+resize_max_fanout = 16
+```
+
+Set `resize = false` to skip post-MBIT sizing.
+
 See full instructions on http://opencircuitdesign.com/qflow/
 
 The ./configure needs arguments for each tool of the tool
