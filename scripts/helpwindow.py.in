@@ -158,9 +158,9 @@ class HelpWindow(tkinter.Toplevel):
     # Text is multi-line and ends when '.' is encountered by itself
 
     def add_pages_from_file(self, filename):
-        endpagerex = re.compile('^\.$')
-        newpagerex = re.compile('^[0-9\.]+$')
-        commentrex = re.compile('^[\-]+$')
+        endpagerex = re.compile(r'^\.$')
+        newpagerex = re.compile(r'^[0-9\.]+$')
+        commentrex = re.compile(r'^[\-]+$')
         hierarchy = ''
         print('Loading help text from file ' + filename)
         with open(filename, 'r') as f:

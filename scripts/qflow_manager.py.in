@@ -1856,7 +1856,7 @@ class QflowManager(ttk.Frame):
         # a "qflow_vars.sh" file, and determine if the setup has been run.
 
         self.print("Step zero.")
-        varrex = re.compile('^[ \t]*set[ \t]+([^ \t]+)[ \t]*=[ \t]*([^ \t\n#]+)')
+        varrex = re.compile(r'^[ \t]*set[ \t]+([^ \t]+)[ \t]*=[ \t]*([^ \t\n#]+)')
         if os.path.exists(self.rootpath + '/qflow_vars.sh'):
             self.print('Reading qflow_vars.sh setup file.')
             with open(self.rootpath + '/qflow_vars.sh', 'r') as ifile:
@@ -1902,7 +1902,7 @@ class QflowManager(ttk.Frame):
         # synthesize command.  Use this to set the module name in the prep settings.
 
         self.print("Step one.")
-        cmdrex = re.compile('#?[ \t]*([^ \t]+)[ \t]+([^ \t]+)[ \t]+([^ \t]+)[ \t]+')
+        cmdrex = re.compile(r'#?[ \t]*([^ \t]+)[ \t]+([^ \t]+)[ \t]+([^ \t]+)[ \t]+')
         if os.path.exists(self.rootpath + '/qflow_exec.sh'):
             self.print('Reading qflow_exec.sh file.')
             with open(self.rootpath + '/qflow_exec.sh', 'r') as ifile:
@@ -1958,7 +1958,7 @@ class QflowManager(ttk.Frame):
                 # multiple modules and one of them is the project name,
                 # then use that preferentially.
 
-                modrex = re.compile('[ \t]*module[ \t]+([^ \t]+)[ \t]*\(')
+                modrex = re.compile(r'[ \t]*module[ \t]+([^ \t]+)[ \t]*\(')
                 self.print('Reading source file to verify module name.')
                 with open(sourcefile, 'r') as ifile:
                     vlines = ifile.read().splitlines()
@@ -2375,7 +2375,7 @@ class QflowManager(ttk.Frame):
     def read_qflow_version(self):
         backup = self.qflowversion
         self.qflowversion = None
-        varrex = re.compile('^[ \t]*set[ \t]+([^ \t]+)[ \t]*=[ \t]*([^ \t\n#]+)')
+        varrex = re.compile(r'^[ \t]*set[ \t]+([^ \t]+)[ \t]*=[ \t]*([^ \t\n#]+)')
         varsfile = self.rootpath + '/qflow_vars.sh'
         if os.path.exists(varsfile):
             with open(varsfile, 'r') as ifile:
@@ -2390,7 +2390,7 @@ class QflowManager(ttk.Frame):
         if not self.qflowversion:
             self.qflowversion = '1.4.0'
             execfile = self.rootpath + '/qflow_exec.sh'
-            cmdrex = re.compile('#?[ \t]*([^ \t]+)[ \t]+([^ \t]+)[ \t]+([^ \t]+)[ \t]+')
+            cmdrex = re.compile(r'#?[ \t]*([^ \t]+)[ \t]+([^ \t]+)[ \t]+([^ \t]+)[ \t]+')
             if os.path.exists(execfile):
                 with open(execfile, 'r') as ifile:
                     for line in ifile:
@@ -2413,33 +2413,33 @@ class QflowManager(ttk.Frame):
         if not os.path.exists(varsfile):
             return False
 
-        densrex = re.compile('[ \t]*set initial_density =[ \t]*([0-9\.]+)$')
-        powrrex = re.compile('[ \t]*set addspacers_[^ \t]+[ \t]*=[ \t]*"-stripe ([0-9\.]+) ([0-9\.]+) PG[ ]*(.*)"$')
-        addsrex = re.compile('[ \t]*set addspacers_options =[ \t]*(.*)$')
-        vstarex = re.compile('[ \t]*set vesta_options =[ \t]*(.*)$')
-        ostarex = re.compile('[ \t]*set opensta_options =[ \t]*(.*)$')
-        otimerex = re.compile('[ \t]*set opentimer_options =[ \t]*(.*)$')
-        showrex = re.compile('[ \t]*set route_show =[ \t]*(.*)$')
-        lyerrex = re.compile('[ \t]*set route_layers =[ \t]*(.*)$')
+        densrex = re.compile(r'[ \t]*set initial_density =[ \t]*([0-9\.]+)$')
+        powrrex = re.compile(r'[ \t]*set addspacers_[^ \t]+[ \t]*=[ \t]*"-stripe ([0-9\.]+) ([0-9\.]+) PG[ ]*(.*)"$')
+        addsrex = re.compile(r'[ \t]*set addspacers_options =[ \t]*(.*)$')
+        vstarex = re.compile(r'[ \t]*set vesta_options =[ \t]*(.*)$')
+        ostarex = re.compile(r'[ \t]*set opensta_options =[ \t]*(.*)$')
+        otimerex = re.compile(r'[ \t]*set opentimer_options =[ \t]*(.*)$')
+        showrex = re.compile(r'[ \t]*set route_show =[ \t]*(.*)$')
+        lyerrex = re.compile(r'[ \t]*set route_layers =[ \t]*(.*)$')
 
-        synthrex = re.compile('[ \t]*set synthesis_tool =[ \t]*(.*)$')
-        placerex = re.compile('[ \t]*set placement_tool =[ \t]*(.*)$')
-        starex = re.compile('[ \t]*set sta_tool =[ \t]*(.*)$')
-        routerex = re.compile('[ \t]*set router_tool =[ \t]*(.*)$')
-        migraterex = re.compile('[ \t]*set migrate_tool =[ \t]*(.*)$')
-        drcrex = re.compile('[ \t]*set drc_tool =[ \t]*(.*)$')
-        lvsrex = re.compile('[ \t]*set lvs_tool =[ \t]*(.*)$')
-        gdsrex = re.compile('[ \t]*set gds_tool =[ \t]*(.*)$')
-        disprex = re.compile('[ \t]*set display_tool =[ \t]*(.*)$')
-        gdsoptrex = re.compile('[ \t]*set gds_options =[ \t]*(.*)$')
-        drcgdsrex = re.compile('[ \t]*set drc_gdsview =[ \t]*(.*)$')
-        migrategdsrex = re.compile('[ \t]*set migrate_gdsview =[ \t]*(.*)$')
+        synthrex = re.compile(r'[ \t]*set synthesis_tool =[ \t]*(.*)$')
+        placerex = re.compile(r'[ \t]*set placement_tool =[ \t]*(.*)$')
+        starex = re.compile(r'[ \t]*set sta_tool =[ \t]*(.*)$')
+        routerex = re.compile(r'[ \t]*set router_tool =[ \t]*(.*)$')
+        migraterex = re.compile(r'[ \t]*set migrate_tool =[ \t]*(.*)$')
+        drcrex = re.compile(r'[ \t]*set drc_tool =[ \t]*(.*)$')
+        lvsrex = re.compile(r'[ \t]*set lvs_tool =[ \t]*(.*)$')
+        gdsrex = re.compile(r'[ \t]*set gds_tool =[ \t]*(.*)$')
+        disprex = re.compile(r'[ \t]*set display_tool =[ \t]*(.*)$')
+        gdsoptrex = re.compile(r'[ \t]*set gds_options =[ \t]*(.*)$')
+        drcgdsrex = re.compile(r'[ \t]*set drc_gdsview =[ \t]*(.*)$')
+        migrategdsrex = re.compile(r'[ \t]*set migrate_gdsview =[ \t]*(.*)$')
 
         # Power stripe defaults may be overridden, but we need to
         # grab the defaults from the file instead of setting
         # values that may be inappropriate for the process.
-        powrdef = re.compile('#[ \t]*set addspacers_[^ \t]+ =[ \t]*"-stripe ([0-9\.]+) ([0-9\.]+) PG[ ]*(.*)"$')
-        pow2rex = re.compile('[ \t]*set addspacers_[^ \t]+ =[ \t]*""$')
+        powrdef = re.compile(r'#[ \t]*set addspacers_[^ \t]+ =[ \t]*"-stripe ([0-9\.]+) ([0-9\.]+) PG[ ]*(.*)"$')
+        pow2rex = re.compile(r'[ \t]*set addspacers_[^ \t]+ =[ \t]*""$')
 
         with open(varsfile, 'r') as ifile:
             varstext = ifile.read()
@@ -2613,28 +2613,28 @@ class QflowManager(ttk.Frame):
       
         run_sta = self.run_sta.get()
 
-        commentrex = re.compile('^[ \t]*#')
-        densrex = re.compile('#?[ \t]*set initial_density =')
-        powrrex = re.compile('#?[ \t]*set addspacers_power =')
-        addsrex = re.compile('#?[ \t]*set addspacers_options =')
-        vstarex = re.compile('#?[ \t]*set vesta_options =')
-        ostarex = re.compile('#?[ \t]*set opensta_options =')
-        otimerex = re.compile('#?[ \t]*set opentimer_options =')
-        showrex = re.compile('#?[ \t]*set route_show =')
-        lyerrex = re.compile('#?[ \t]*set route_layers =')
-        gdsrex = re.compile('#?[ \t]*set gds_options =')
-        drcrex = re.compile('#?[ \t]*set drc_gdsview =')
-        migraterex = re.compile('#?[ \t]*set migrate_gdsview =')
+        commentrex = re.compile(r'^[ \t]*#')
+        densrex = re.compile(r'#?[ \t]*set initial_density =')
+        powrrex = re.compile(r'#?[ \t]*set addspacers_power =')
+        addsrex = re.compile(r'#?[ \t]*set addspacers_options =')
+        vstarex = re.compile(r'#?[ \t]*set vesta_options =')
+        ostarex = re.compile(r'#?[ \t]*set opensta_options =')
+        otimerex = re.compile(r'#?[ \t]*set opentimer_options =')
+        showrex = re.compile(r'#?[ \t]*set route_show =')
+        lyerrex = re.compile(r'#?[ \t]*set route_layers =')
+        gdsrex = re.compile(r'#?[ \t]*set gds_options =')
+        drcrex = re.compile(r'#?[ \t]*set drc_gdsview =')
+        migraterex = re.compile(r'#?[ \t]*set migrate_gdsview =')
 
-        tsynthrex = re.compile('#?[ \t]*set synthesis_tool[ \t]*=[ \t]*([^ \t]*)$')
-        tplacerex = re.compile('#?[ \t]*set placement_tool[ \t]*=[ \t]*([^ \t]*)$')
-        tstarex = re.compile('#?[ \t]*set sta_tool[ \t]* =[ \t]*([^ \t]*)$')
-        trouterex = re.compile('#?[ \t]*set router_tool[ \t]*=[ \t]*([^ \t]*)$')
-        tmigraterex = re.compile('#?[ \t]*set migrate_tool[ \t]*=[ \t]*([^ \t]*)$')
-        tdrcrex = re.compile('#?[ \t]*set drc_tool[ \t]*=[ \t]*([^ \t]*)$')
-        tlvsrex = re.compile('#?[ \t]*set lvs_tool[ \t]*=[ \t]*([^ \t]*)$')
-        tgdsrex = re.compile('#?[ \t]*set gds_tool[ \t]*=[ \t]*([^ \t]*)$')
-        tdisprex = re.compile('#?[ \t]*set display_tool[ \t]*=[ \t]*([^ \t]*)$')
+        tsynthrex = re.compile(r'#?[ \t]*set synthesis_tool[ \t]*=[ \t]*([^ \t]*)$')
+        tplacerex = re.compile(r'#?[ \t]*set placement_tool[ \t]*=[ \t]*([^ \t]*)$')
+        tstarex = re.compile(r'#?[ \t]*set sta_tool[ \t]* =[ \t]*([^ \t]*)$')
+        trouterex = re.compile(r'#?[ \t]*set router_tool[ \t]*=[ \t]*([^ \t]*)$')
+        tmigraterex = re.compile(r'#?[ \t]*set migrate_tool[ \t]*=[ \t]*([^ \t]*)$')
+        tdrcrex = re.compile(r'#?[ \t]*set drc_tool[ \t]*=[ \t]*([^ \t]*)$')
+        tlvsrex = re.compile(r'#?[ \t]*set lvs_tool[ \t]*=[ \t]*([^ \t]*)$')
+        tgdsrex = re.compile(r'#?[ \t]*set gds_tool[ \t]*=[ \t]*([^ \t]*)$')
+        tdisprex = re.compile(r'#?[ \t]*set display_tool[ \t]*=[ \t]*([^ \t]*)$')
 
         with open(pvars, 'r') as ifile:
             vartext = ifile.read()
@@ -2819,8 +2819,8 @@ class QflowManager(ttk.Frame):
         if not os.path.exists(parfile):
             return
 
-        aspectrex = re.compile('[ \t]*TWMC\*chip.aspect.ratio[ \t]+:[ \t]+([0-9\.]+)')
-        graphrex = re.compile('[ \t]*TWSC\*no.graphics[ \t]+:[ \t]+([a-z]+)')
+        aspectrex = re.compile(r'[ \t]*TWMC\*chip.aspect.ratio[ \t]+:[ \t]+([0-9\.]+)')
+        graphrex = re.compile(r'[ \t]*TWSC\*no.graphics[ \t]+:[ \t]+([a-z]+)')
 
         with open(parfile, 'r') as ifile:
             partext = ifile.read()
@@ -2845,7 +2845,7 @@ class QflowManager(ttk.Frame):
         ldir = self.layoutdir
         parfile = ldir + '/' + self.project + '.par'
 
-        commentrex = re.compile('[ \t]*#')
+        commentrex = re.compile(r'[ \t]*#')
 
         # Check which variables need to be set in the project_vars file
         try:
@@ -2853,13 +2853,13 @@ class QflowManager(ttk.Frame):
         except:
             aspect = 1.0
             self.print('Error: Aspect ratio is not a number!', file=sys.stderr)
-        aspectrex = re.compile('#?[ \t]*TWMC\*chip.aspect.ratio[ \t]+:[ \t]+([0-9\.]+)')
+        aspectrex = re.compile(r'#?[ \t]*TWMC\*chip.aspect.ratio[ \t]+:[ \t]+([0-9\.]+)')
 
         do_graph = False
         if self.place_graphics.get() == 1:
             do_graph = True
 
-        graphrex = re.compile('#?[ \t]*TWSC\*no.graphics[ \t]+:[ \t]+([a-z]+)')
+        graphrex = re.compile(r'#?[ \t]*TWSC\*no.graphics[ \t]+:[ \t]+([a-z]+)')
 
         with open(parfile, 'r') as ifile:
             partext = ifile.read()
@@ -3605,7 +3605,7 @@ class QflowManager(ttk.Frame):
         gdsfiles = []
         gdsfile = None
         with open(pdkscript, 'r') as ifile:
-            gdsrex = re.compile('set[ \t]+gdsfile=\"?([^ \t\n\";]+)')
+            gdsrex = re.compile(r'set[ \t]+gdsfile=\"?([^ \t\n\";]+)')
             shtext = ifile.read()
             shlines = shtext.splitlines()
             for line in shlines:
@@ -3640,7 +3640,7 @@ class QflowManager(ttk.Frame):
 
         techfile = None
         with open(pdkscript, 'r') as ifile:
-            techrex = re.compile('set[ \t]+techfile=\"?([^ \t\n\";]+)')
+            techrex = re.compile(r'set[ \t]+techfile=\"?([^ \t\n\";]+)')
             shtext = ifile.read()
             shlines = shtext.splitlines()
             for line in shlines:
@@ -3665,7 +3665,7 @@ class QflowManager(ttk.Frame):
         layoutdir = self.layoutdir
         leffiles = []
         with open(layoutdir + '/' + self.project + '.cfg', 'r') as ifile:
-            lefrex = re.compile('read_lef[ \t]+([^ \t]+)$')
+            lefrex = re.compile(r'read_lef[ \t]+([^ \t]+)$')
             cfgtext = ifile.read()
             cfglines = cfgtext.splitlines()
             for line in cfglines:
@@ -3676,7 +3676,7 @@ class QflowManager(ttk.Frame):
             # Fallback measure in case of non-Tcl/Tk qrouter.  Uses keyword "lef"
             # instead of command "read_lef".
             with open(layoutdir + '/' + self.project + '.cfg', 'r') as ifile:
-                lefrex = re.compile('^[ \t]*lef[ \t]+([^ \t]+)$')
+                lefrex = re.compile(r'^[ \t]*lef[ \t]+([^ \t]+)$')
                 cfgtext = ifile.read()
                 cfglines = cfgtext.splitlines()
                 for line in cfglines:

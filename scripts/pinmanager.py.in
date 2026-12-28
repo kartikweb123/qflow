@@ -339,8 +339,8 @@ class PinManager(tkinter.Toplevel):
 
         rootnames = []
         del1rex = re.compile('([^<]+)[<][0-9]+[>]')
-        del2rex = re.compile('([^\[]+)[\[][0-9]+[\]]')
-        del3rex = re.compile('([^\(]+)[\(][0-9]+[\)]')
+        del2rex = re.compile(r'([^\[]+)[\[][0-9]+[\]]')
+        del3rex = re.compile(r'([^\(]+)[\(][0-9]+[\)]')
 
         for pin in unassigned['pins']:
             # Check for delimiters in the form <>, [], or ()
@@ -364,8 +364,8 @@ class PinManager(tkinter.Toplevel):
             newgroup = self.new_group(rootname + '_vector')
 
             del1rex = re.compile(rootname + '[<][0-9]+[>]')
-            del2rex = re.compile(rootname + '[\[][0-9]+[\]]')
-            del3rex = re.compile(rootname + '[\(][0-9]+[\)]')
+            del2rex = re.compile(rootname + r'[\[][0-9]+[\]]')
+            del3rex = re.compile(rootname + r'[(][0-9]+[)]')
 
             for pin in unassigned['pins'][:]:
                 dmatch1 = del1rex.match(pin)
@@ -554,12 +554,12 @@ class PinManager(tkinter.Toplevel):
 
         self.padgroups = []
 
-        blifiorex = re.compile('^[ \t]*\.(?:inputs|outputs)[ \t]+(.+)$')
-        spciorex = re.compile('^\.subckt[ \t]+([^ \t]+)[ \t]+(.+)$', re.IGNORECASE)
-        grprex = re.compile('^[ \t]*padgroup[ \t]+([^ \t]+)[ \t]+([permute|nopermute]+)')
-        pinrex = re.compile('^[ \t]*twpin_([^ \t]+)[ \t]+([fixed|nonfixed]+)')
-        sidrex = re.compile('^[ \t]*restrict[ \t]+side[ \t]+([^ \t]+)')
-        spcrex = re.compile('^[ \t]*sidespace[ \t]+([^ \t]+)[ \t]+([^ \t]+)')
+        blifiorex = re.compile(r'^[ \t]*\.(?:inputs|outputs)[ \t]+(.+)$')
+        spciorex = re.compile(r'^\.subckt[ \t]+([^ \t]+)[ \t]+(.+)$', re.IGNORECASE)
+        grprex = re.compile(r'^[ \t]*padgroup[ \t]+([^ \t]+)[ \t]+([permute|nopermute]+)')
+        pinrex = re.compile(r'^[ \t]*twpin_([^ \t]+)[ \t]+([fixed|nonfixed]+)')
+        sidrex = re.compile(r'^[ \t]*restrict[ \t]+side[ \t]+([^ \t]+)')
+        spcrex = re.compile(r'^[ \t]*sidespace[ \t]+([^ \t]+)[ \t]+([^ \t]+)')
 
         # Read the verilog netlist to get the full set of pins.
         # If the verilog netlist does not exist, see if there is a .blif file
@@ -721,9 +721,9 @@ class PinManager(tkinter.Toplevel):
         newpingroup = self.uncompress_group(pingroup)
 
         # Accept array delimiters [..], <..>, and (..)
-        del1rex = re.compile('([^\[]+)([\[])([0-9]+)([\]])')
+        del1rex = re.compile(r'([^\[]+)([\[])([0-9]+)([\]])')
         del2rex = re.compile('([^<]+)([<])([0-9]+)([>])')
-        del3rex = re.compile('([^\(]+)([\(])([0-9]+)([\)])')
+        del3rex = re.compile(r'([^\(]+)([\(])([0-9]+)([\)])')
 
         compgroup = newpingroup.copy()
         compgroup['pins'] = []
@@ -798,9 +798,9 @@ class PinManager(tkinter.Toplevel):
     def uncompress_group(self, pingroup):
 
         # Accept array delimiters [..], <..>, and (..)
-        del1rex = re.compile('([^\[]+)([\[])([0-9]+):([0-9]+)([\]])')
+        del1rex = re.compile(r'([^\[]+)([\[])([0-9]+):([0-9]+)([\]])')
         del2rex = re.compile('([^<]+)([<])([0-9]+):([0-9]+)([>])')
-        del3rex = re.compile('([^\(]+)([\(])([0-9]+):([0-9]+)([\)])')
+        del3rex = re.compile(r'([^\(]+)([\(])([0-9]+):([0-9]+)([\)])')
 
         uncompgroup = pingroup.copy()
         uncompgroup['pins'] = []

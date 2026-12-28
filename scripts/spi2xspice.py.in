@@ -32,10 +32,10 @@ def read_spice_lib(filein, celldefs, debug):
     with open(filein, 'r') as ifile:
         spitext = ifile.read()
 
-    increx = re.compile('^[^\*]*[ \t]*.include[ \t]+([^ \t]+).*$', re.IGNORECASE)
-    subrex  = re.compile('^[^\*]*[ \t]*.subckt[ \t]+([^ \t]+)(.*)$', re.IGNORECASE)
-    endsrex = re.compile('^[^\*]*[ \t]*.ends.*$', re.IGNORECASE)
-    comrex  = re.compile('^[\*]+.*$', re.IGNORECASE)
+    increx = re.compile(r'^[^\*]*[ \t]*.include[ \t]+([^ \t]+).*$', re.IGNORECASE)
+    subrex  = re.compile(r'^[^\*]*[ \t]*.subckt[ \t]+([^ \t]+)(.*)$', re.IGNORECASE)
+    endsrex = re.compile(r'^[^\*]*[ \t]*.ends.*$', re.IGNORECASE)
+    comrex  = re.compile(r'^[\*]+.*$', re.IGNORECASE)
 
     # Merge continuation lines in input
     spilines = spitext.replace('\n+', ' ').splitlines()
@@ -96,8 +96,8 @@ def write_models(cellsused, celldefs, ofile, timing):
     odelay = timing[3]
     cload = timing[4]
 
-    imprex = re.compile('([10\)])[ \t]+([10\(])')
-    primerex = re.compile('([10\)])[ \t]*\'')
+    imprex = re.compile(r'([10\)])[ \t]+([10\(])')
+    primerex = re.compile(r'([10\)])[ \t]*\'')
     for cellname in cellsused:
         cellrec = celldefs[cellname]
         if len(cellrec['function']) > 0:
@@ -152,7 +152,7 @@ def write_models(cellsused, celldefs, ofile, timing):
                     # overlapping matches.
 
                     while True:
-                        psubbed = imprex.sub('\g<1>&\g<2>', psubs)
+                        psubbed = imprex.sub(r'\g<1>&\g<2>', psubs)
                         if psubbed == psubs:
                             break
                         psubs = psubbed
@@ -227,13 +227,13 @@ def read_spice(filein, fileout, celldefs, debug, modelfile, timing):
     with open(filein, 'r') as ifile:
         spitext = ifile.read()
 
-    increx = re.compile('^[^\*]*[ \t]*.include[ \t]+([^ \t]+).*$', re.IGNORECASE)
-    subrex = re.compile('^[^\*]*[ \t]*.subckt[ \t]+([^ \t]+)(.*)$', re.IGNORECASE)
-    xrex   = re.compile('^[ \t]*X([^ \t]+)(.*)$', re.IGNORECASE)
-    comrex = re.compile('^[\*]+.*$', re.IGNORECASE)
-    specrex = re.compile('^[\*]+This file may contain array delimiters', re.IGNORECASE)
-    endsrex = re.compile('^[^\*]*[ \t]*.ends.*$', re.IGNORECASE)
-    endrex = re.compile('^[^\*]*[ \t]*.end.*$', re.IGNORECASE)
+    increx = re.compile(r'^[^\*]*[ \t]*.include[ \t]+([^ \t]+).*$', re.IGNORECASE)
+    subrex = re.compile(r'^[^\*]*[ \t]*.subckt[ \t]+([^ \t]+)(.*)$', re.IGNORECASE)
+    xrex   = re.compile(r'^[ \t]*X([^ \t]+)(.*)$', re.IGNORECASE)
+    comrex = re.compile(r'^[\*]+.*$', re.IGNORECASE)
+    specrex = re.compile(r'^[\*]+This file may contain array delimiters', re.IGNORECASE)
+    endsrex = re.compile(r'^[^\*]*[ \t]*.ends.*$', re.IGNORECASE)
+    endrex = re.compile(r'^[^\*]*[ \t]*.end.*$', re.IGNORECASE)
 
     # Merge continuation lines in input
     spilines = spitext.replace('\n+', ' ').splitlines()
@@ -714,36 +714,36 @@ def write_lib(fileout, celldefs, debug, timing):
 
 def parse_pin(function):
     # Handle n' as way of expressing ~n or !n
-    primerex = re.compile('([^ \t]+)[ \t]*\'')
-    outparenrex = re.compile('^[ \t]*\([ \t]*(.+)[ \t]*\)[ \t]*$')
-    parenrex = re.compile('\([ \t]*([^ \t\)|&~^]+)[ \t]*\)')
+    primerex = re.compile(r'([^ \t]+)[ \t]*\'')
+    outparenrex = re.compile(r'^[ \t]*\([ \t]*(.+)[ \t]*\)[ \t]*$')
+    parenrex = re.compile(r'\([ \t]*([^ \t\)|&~^]+)[ \t]*\)')
     pstring = function.strip().strip('"').strip()
     pstring = pstring.replace('*', '&').replace('+', '|').replace('!', '~')
-    pstring = outparenrex.sub('\g<1>', pstring)
-    pstring = parenrex.sub('\g<1>', pstring)
-    pstring = primerex.sub('~\g<1>', pstring)
+    pstring = outparenrex.sub(r'\g<1>', pstring)
+    pstring = parenrex.sub(r'\g<1>', pstring)
+    pstring = primerex.sub(r'~\g<1>', pstring)
     return pstring
 
 def read_liberty(filein, debug):
     global vdd
 
     celldefs = {}
-    voltrex  = re.compile('[ \t]*nom_voltage[ \t]*:[ \t]*([^;]+);')
-    cellrex  = re.compile('[ \t]*cell[ \t]*\(([^)]+)\)')
-    pinrex   = re.compile('[ \t]*pin[ \t]*\(([^)]+)\)')
-    busrex   = re.compile('[ \t]*bus[ \t]*\(([^)]+)\)')
-    lat1rex  = re.compile('[ \t]*latch[ \t]*\(([^)]+)\)')
-    lat2rex  = re.compile('[ \t]*latch[ \t]*\(([^, \t]+)[ \t]*,[ \t]*([^),]+)\)')
-    ff1rex   = re.compile('[ \t]*ff[ \t]*\(([^)]+)\)')
-    ff2rex   = re.compile('[ \t]*ff[ \t]*\(([^, \t]+)[ \t]*,[ \t]*([^),]+)\)')
-    staterex = re.compile('[ \t]*next_state[ \t]*:[ \t]*([^;]+);')
-    clockrex = re.compile('[ \t]*clocked_on[ \t]*:[ \t]*([^;]+);')
-    setrex   = re.compile('[ \t]*preset[ \t]*:[ \t]*([^;]+);')
-    resetrex = re.compile('[ \t]*clear[ \t]*:[ \t]*([^;]+);')
-    datarex  = re.compile('[ \t]*data_in[ \t]*:[ \t]*([^;]+);')
-    enarex   = re.compile('[ \t]*enable[ \t]*:[ \t]*([^;]+);')
-    trirex   = re.compile('[ \t]*three_state[ \t]*:[ \t]*([^;]+);')
-    funcrex  = re.compile('[ \t]*function[ \t]*:[ \t]*\"?[ \t]*([^"]+)[ \t]*\"?')
+    voltrex  = re.compile(r'[ \t]*nom_voltage[ \t]*:[ \t]*([^;]+);')
+    cellrex  = re.compile(r'[ \t]*cell[ \t]*\(([^)]+)\)')
+    pinrex   = re.compile(r'[ \t]*pin[ \t]*\(([^)]+)\)')
+    busrex   = re.compile(r'[ \t]*bus[ \t]*\(([^)]+)\)')
+    lat1rex  = re.compile(r'[ \t]*latch[ \t]*\(([^)]+)\)')
+    lat2rex  = re.compile(r'[ \t]*latch[ \t]*\(([^, \t]+)[ \t]*,[ \t]*([^),]+)\)')
+    ff1rex   = re.compile(r'[ \t]*ff[ \t]*\(([^)]+)\)')
+    ff2rex   = re.compile(r'[ \t]*ff[ \t]*\(([^, \t]+)[ \t]*,[ \t]*([^),]+)\)')
+    staterex = re.compile(r'[ \t]*next_state[ \t]*:[ \t]*([^;]+);')
+    clockrex = re.compile(r'[ \t]*clocked_on[ \t]*:[ \t]*([^;]+);')
+    setrex   = re.compile(r'[ \t]*preset[ \t]*:[ \t]*([^;]+);')
+    resetrex = re.compile(r'[ \t]*clear[ \t]*:[ \t]*([^;]+);')
+    datarex  = re.compile(r'[ \t]*data_in[ \t]*:[ \t]*([^;]+);')
+    enarex   = re.compile(r'[ \t]*enable[ \t]*:[ \t]*([^;]+);')
+    trirex   = re.compile(r'[ \t]*three_state[ \t]*:[ \t]*([^;]+);')
+    funcrex  = re.compile(r'[ \t]*function[ \t]*:[ \t]*\"?[ \t]*([^"]+)[ \t]*\"?')
     with open(filein, 'r') as ifile:
         lines = ifile.readlines()
         if debug:
