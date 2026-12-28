@@ -48,6 +48,8 @@ set dogui=0
 set dohelp=0
 set doversion=0
 set dosynth=0
+set dombit=0
+set dodft=0
 set doplace=0
 set dosta=0
 set doroute=0
@@ -96,6 +98,19 @@ while ($#argv > 0)
       case synth:
       case synthesize:
 	 set dosynth=1
+	 set actions=1
+	 shift
+	 breaksw
+      case mbit:
+      case mbff:
+      case multibit:
+	 set dombit=1
+	 set actions=1
+	 shift
+	 breaksw
+      case dft:
+      case scan:
+	 set dodft=1
 	 set actions=1
 	 shift
 	 breaksw
@@ -250,6 +265,8 @@ endif
 if ($dohelp == 1 || $#argv != 0) then
    echo "Usage: qflow [processes] [options] <module_name>"
    echo "Processes:  synthesize		Synthesize verilog source"
+   echo "            mbit		Bank flops into multi-bit cells"
+   echo "            dft			Run DFT stage (placeholder)"
    echo "            place		Run initial placement"
    echo "            sta			Static timing analysis"
    echo "            route		Run placement and route"
@@ -845,6 +862,16 @@ if ( ${vsource} == "" ) then
 else
    echo "${scriptdir}/${synthesis_tool}.sh ${projectpath} ${modulename} ${vsource} || exit 1" >> ${execfile}
 endif
+
+if ($dombit == 0) then
+   echo -n "# " >> ${execfile}
+endif
+echo "${scriptdir}/mbit.sh ${projectpath} ${modulename} || exit 1" >> ${execfile}
+
+if ($dodft == 0) then
+   echo -n "# " >> ${execfile}
+endif
+echo "${scriptdir}/dft.sh ${projectpath} ${modulename} || exit 1" >> ${execfile}
 
 if ($doplace == 0) then
    echo -n "# " >> ${execfile}

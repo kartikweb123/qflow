@@ -20,11 +20,13 @@ Build Qflow and ensure `yosys`, `graywolf`, and `qrouter` are available.
 Keep the EDU14 PDK beside the Qflow checkout:
 
     ~/pdk/edu14
+    ~/pdk/edu14_flow
     ~/pdk/qflow
 
 When Qflow is installed elsewhere, set:
 
     export EDU14_PDK_ROOT=$HOME/pdk/edu14
+    export EDU14_FLOW_ROOT=$HOME/pdk/edu14_flow
     export QFLOW_TECH_DIR=$HOME/pdk/qflow/tech
 
 ## Corner selection
@@ -58,6 +60,14 @@ nominal RC data:
 
 The generated abstract SPICE shells support netlist conversion only and
 contain no devices.
+
+The optional post-synthesis MBIT stage calls
+`edu14_flow/scripts/synthesis/mbit_bank.py`. It replaces single-bit
+EDU14 flops with compatible DFF2/DFF4/DFF8 cells while retaining the
+original netlist as `<module>_prembit.v`.
+
+The maximum bank width defaults to 4. Override it in `project_vars.sh`
+with `set mbit_width = 8` before running MBIT.
 
 Qflow currently permits signal routing on met1-met10. EDU14 pins begin on
 met3, so the profile limits the stack to met1-met10 but does not yet express

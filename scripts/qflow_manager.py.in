@@ -602,6 +602,17 @@ class QflowManager(ttk.Frame):
         window.stop.check = ttk.Checkbutton(window.stop, variable = self.synth_stop)
         window.stop.check.pack(side = 'left')
 
+        window.postsynth = ttk.Frame(window)
+        window.postsynth.pack(side = 'top', fill = 'x')
+        window.postsynth.title = ttk.Label(window.postsynth, style = 'normal.TLabel',
+		text = 'Pause after synthesis for MBIT/DFT:')
+        window.postsynth.title.pack(side = 'left')
+        self.post_synth_stop = tkinter.IntVar(window.postsynth)
+        self.post_synth_stop.set(1)
+        window.postsynth.check = ttk.Checkbutton(window.postsynth,
+		variable = self.post_synth_stop)
+        window.postsynth.check.pack(side = 'left')
+
         self.toppane.settings.place_settings = ttk.Frame(self.toppane.settings)
         window = self.toppane.settings.place_settings
         window.title = ttk.Label(window, text = 'Placement Settings', style = 'title.TLabel')
@@ -984,128 +995,162 @@ class QflowManager(ttk.Frame):
         tooltip.ToolTip(self.toppane.checklist.synth_run, text = "Run synthesis")
         tooltip.ToolTip(self.toppane.checklist.synth_settings, text = "Show settings for synthesis")
 
+        self.toppane.checklist.mbit = ttk.Label(self.toppane.checklist, text="MBIT",
+		style = 'section.TLabel')
+        self.toppane.checklist.mbit.grid(column = 0, row = 3, ipadx = 2, padx = 2, sticky = 'nsw')
+        self.toppane.checklist.mbit_result = ttk.Button(self.toppane.checklist, text="(not done)",
+		style = 'normal.TButton',
+		command = lambda filename='log/mbit.log': self.textdisplay(filename))
+        self.toppane.checklist.mbit_result.grid(column = 1, row = 3, ipadx = 2, padx = 2)
+        self.toppane.checklist.mbit_run = ttk.Button(self.toppane.checklist, text="Run",
+		style = 'normal.TButton', state='disabled', command = self.qflow_mbit)
+        self.toppane.checklist.mbit_run.grid(column = 2, row = 3, ipadx = 2, padx = 2)
+        self.toppane.checklist.mbit_info = ttk.Label(self.toppane.checklist, text="Optional",
+		style = 'normal.TLabel')
+        self.toppane.checklist.mbit_info.grid(column = 3, row = 3, ipadx = 2, padx = 2)
+        tooltip.ToolTip(self.toppane.checklist.mbit_result, text = "Show multi-bit banking log")
+        tooltip.ToolTip(self.toppane.checklist.mbit_run, text = "Bank single-bit flops into multi-bit cells")
+        tooltip.ToolTip(self.toppane.checklist.mbit_info, text = "Optional stage between synthesis and placement")
+
+        self.toppane.checklist.dft = ttk.Label(self.toppane.checklist, text="DFT",
+		style = 'section.TLabel')
+        self.toppane.checklist.dft.grid(column = 0, row = 4, ipadx = 2, padx = 2, sticky = 'nsw')
+        self.toppane.checklist.dft_result = ttk.Button(self.toppane.checklist, text="(not done)",
+		style = 'normal.TButton',
+		command = lambda filename='log/dft.log': self.textdisplay(filename))
+        self.toppane.checklist.dft_result.grid(column = 1, row = 4, ipadx = 2, padx = 2)
+        self.toppane.checklist.dft_run = ttk.Button(self.toppane.checklist, text="Run",
+		style = 'normal.TButton', state='disabled', command = self.qflow_dft)
+        self.toppane.checklist.dft_run.grid(column = 2, row = 4, ipadx = 2, padx = 2)
+        self.toppane.checklist.dft_info = ttk.Label(self.toppane.checklist, text="Placeholder",
+		style = 'normal.TLabel')
+        self.toppane.checklist.dft_info.grid(column = 3, row = 4, ipadx = 2, padx = 2)
+        tooltip.ToolTip(self.toppane.checklist.dft_result, text = "Show DFT placeholder log")
+        tooltip.ToolTip(self.toppane.checklist.dft_run, text = "Record a placeholder DFT stage")
+        tooltip.ToolTip(self.toppane.checklist.dft_info, text = "Scan insertion is not implemented yet")
+
         self.toppane.checklist.place = ttk.Label(self.toppane.checklist, text="Placement",
 		style = 'section.TLabel') 
-        self.toppane.checklist.place.grid(column = 0, row = 3, ipadx = 2, padx = 2, sticky = 'nsw')
+        self.toppane.checklist.place.grid(column = 0, row = 5, ipadx = 2, padx = 2, sticky = 'nsw')
         self.toppane.checklist.place_result = ttk.Button(self.toppane.checklist, text="(not done)",
 		style = 'normal.TButton',
 		command = lambda filename='log/place.log': self.textdisplay(filename))
-        self.toppane.checklist.place_result.grid(column = 1, row = 3, ipadx = 2, padx = 2)
+        self.toppane.checklist.place_result.grid(column = 1, row = 5, ipadx = 2, padx = 2)
         self.toppane.checklist.place_run = ttk.Button(self.toppane.checklist, text="Run",
 		style = 'normal.TButton', state='disabled', command = self.qflow_place) 
-        self.toppane.checklist.place_run.grid(column = 2, row = 3, ipadx = 2, padx = 2)
+        self.toppane.checklist.place_run.grid(column = 2, row = 5, ipadx = 2, padx = 2)
         self.toppane.checklist.place_settings = ttk.Button(self.toppane.checklist,
 		text="Settings", style = 'normal.TButton',
 		command =lambda window=self.toppane.settings.place_settings: self.replace_settings(window)) 
-        self.toppane.checklist.place_settings.grid(column = 3, row = 3, ipadx = 2, padx = 2)
+        self.toppane.checklist.place_settings.grid(column = 3, row = 5, ipadx = 2, padx = 2)
         tooltip.ToolTip(self.toppane.checklist.place_result, text = "Show placement log file")
         tooltip.ToolTip(self.toppane.checklist.place_run, text = "Run placement")
         tooltip.ToolTip(self.toppane.checklist.place_settings, text = "Show settings for placement")
 
         self.toppane.checklist.timing = ttk.Label(self.toppane.checklist, text="Static Timing Analysis",
 		style = 'section.TLabel') 
-        self.toppane.checklist.timing.grid(column = 0, row = 4, ipadx = 2, padx = 2, sticky = 'nsw')
+        self.toppane.checklist.timing.grid(column = 0, row = 6, ipadx = 2, padx = 2, sticky = 'nsw')
         self.toppane.checklist.timing_result = ttk.Button(self.toppane.checklist, text="(not done)",
 		style = 'normal.TButton',
 		command = lambda filename='log/sta.log': self.textdisplay(filename))
-        self.toppane.checklist.timing_result.grid(column = 1, row = 4, ipadx = 2, padx = 2)
+        self.toppane.checklist.timing_result.grid(column = 1, row = 6, ipadx = 2, padx = 2)
         self.toppane.checklist.timing_run = ttk.Button(self.toppane.checklist, text="Run",
 		style = 'normal.TButton', state='disabled', command = self.qflow_sta) 
-        self.toppane.checklist.timing_run.grid(column = 2, row = 4, ipadx = 2, padx = 2)
+        self.toppane.checklist.timing_run.grid(column = 2, row = 6, ipadx = 2, padx = 2)
         self.toppane.checklist.timing_settings = ttk.Button(self.toppane.checklist,
 		text="Settings", style = 'normal.TButton',
 		command =lambda window=self.toppane.settings.timing_settings: self.replace_settings(window)) 
-        self.toppane.checklist.timing_settings.grid(column = 3, row = 4, ipadx = 2, padx = 2)
+        self.toppane.checklist.timing_settings.grid(column = 3, row = 6, ipadx = 2, padx = 2)
         tooltip.ToolTip(self.toppane.checklist.timing_result, text = "Show static timing analysis log file")
         tooltip.ToolTip(self.toppane.checklist.timing_run, text = "Run static timing analysis")
         tooltip.ToolTip(self.toppane.checklist.timing_settings, text = "Show settings for static timing analysis")
 
         self.toppane.checklist.route = ttk.Label(self.toppane.checklist, text="Routing",
 		style = 'section.TLabel') 
-        self.toppane.checklist.route.grid(column = 0, row = 5, ipadx = 2, padx = 2, sticky = 'nsw')
+        self.toppane.checklist.route.grid(column = 0, row = 7, ipadx = 2, padx = 2, sticky = 'nsw')
         self.toppane.checklist.route_result = ttk.Button(self.toppane.checklist, text="(not done)",
 		style = 'normal.TButton',
 		command = lambda filename='log/route.log': self.textdisplay(filename))
-        self.toppane.checklist.route_result.grid(column = 1, row = 5, ipadx = 2, padx = 2)
+        self.toppane.checklist.route_result.grid(column = 1, row = 7, ipadx = 2, padx = 2)
         self.toppane.checklist.route_run = ttk.Button(self.toppane.checklist, text="Run",
 		style = 'normal.TButton', state='disabled', command = self.qflow_route) 
-        self.toppane.checklist.route_run.grid(column = 2, row = 5, ipadx = 2, padx = 2)
+        self.toppane.checklist.route_run.grid(column = 2, row = 7, ipadx = 2, padx = 2)
         self.toppane.checklist.route_settings = ttk.Button(self.toppane.checklist,
 		text="Settings", style = 'normal.TButton',
 		command =lambda window=self.toppane.settings.route_settings: self.replace_settings(window)) 
-        self.toppane.checklist.route_settings.grid(column = 3, row = 5, ipadx = 2, padx = 2)
+        self.toppane.checklist.route_settings.grid(column = 3, row = 7, ipadx = 2, padx = 2)
         tooltip.ToolTip(self.toppane.checklist.route_result, text = "Show routing log file")
         tooltip.ToolTip(self.toppane.checklist.route_run, text = "Run routing")
         tooltip.ToolTip(self.toppane.checklist.route_settings, text = "Show settings for routing")
 
         self.toppane.checklist.post = ttk.Label(self.toppane.checklist, text="Post-Route STA",
 		style = 'section.TLabel') 
-        self.toppane.checklist.post.grid(column = 0, row = 6, ipadx = 2, padx = 2, sticky = 'nsw')
+        self.toppane.checklist.post.grid(column = 0, row = 8, ipadx = 2, padx = 2, sticky = 'nsw')
         self.toppane.checklist.backanno_result = ttk.Button(self.toppane.checklist, text="(not done)",
 		style = 'normal.TButton',
 		command = lambda filename='log/post_sta.log': self.textdisplay(filename))
-        self.toppane.checklist.backanno_result.grid(column = 1, row = 6, ipadx = 2, padx = 2)
+        self.toppane.checklist.backanno_result.grid(column = 1, row = 8, ipadx = 2, padx = 2)
         self.toppane.checklist.backanno_run = ttk.Button(self.toppane.checklist, text="Run",
 		style = 'normal.TButton', state='disabled', command = self.qflow_backanno) 
-        self.toppane.checklist.backanno_run.grid(column = 2, row = 6, ipadx = 2, padx = 2)
+        self.toppane.checklist.backanno_run.grid(column = 2, row = 8, ipadx = 2, padx = 2)
         self.toppane.checklist.backanno_settings = ttk.Button(self.toppane.checklist,
 		text="Settings", style = 'normal.TButton',
 		command =lambda window=self.toppane.settings.backanno_settings: self.replace_settings(window)) 
-        self.toppane.checklist.backanno_settings.grid(column = 3, row = 6, ipadx = 2, padx = 2)
+        self.toppane.checklist.backanno_settings.grid(column = 3, row = 8, ipadx = 2, padx = 2)
         tooltip.ToolTip(self.toppane.checklist.backanno_result, text = "Show post-route static timing analysis log file")
         tooltip.ToolTip(self.toppane.checklist.backanno_run, text = "Run post-route static timing analysis")
         tooltip.ToolTip(self.toppane.checklist.backanno_settings, text = "Show settings for post-route static timing analysis")
 
         self.toppane.checklist.migrate = ttk.Label(self.toppane.checklist, text="Migration",
 		style = 'section.TLabel') 
-        self.toppane.checklist.migrate.grid(column = 0, row = 7, ipadx = 2, padx = 2, sticky = 'nsw')
+        self.toppane.checklist.migrate.grid(column = 0, row = 9, ipadx = 2, padx = 2, sticky = 'nsw')
         self.toppane.checklist.migrate_result = ttk.Button(self.toppane.checklist, text="(not done)",
 		style = 'normal.TButton',
 		command = lambda filename='qflow.log': self.textdisplay(filename))
-        self.toppane.checklist.migrate_result.grid(column = 1, row = 7, ipadx = 2, padx = 2)
+        self.toppane.checklist.migrate_result.grid(column = 1, row = 9, ipadx = 2, padx = 2)
         self.toppane.checklist.migrate_run = ttk.Button(self.toppane.checklist, text="Run",
 		style = 'normal.TButton', state='disabled', command = self.qflow_migrate) 
-        self.toppane.checklist.migrate_run.grid(column = 2, row = 7, ipadx = 2, padx = 2)
+        self.toppane.checklist.migrate_run.grid(column = 2, row = 9, ipadx = 2, padx = 2)
         self.toppane.checklist.migrate_settings = ttk.Button(self.toppane.checklist,
 		text="Settings", style = 'normal.TButton',
 		command =lambda window=self.toppane.settings.migrate_settings: self.replace_settings(window)) 
-        self.toppane.checklist.migrate_settings.grid(column = 3, row = 7, ipadx = 2, padx = 2)
+        self.toppane.checklist.migrate_settings.grid(column = 3, row = 9, ipadx = 2, padx = 2)
         tooltip.ToolTip(self.toppane.checklist.migrate_result, text = "Show migration log file")
         tooltip.ToolTip(self.toppane.checklist.migrate_run, text = "Migrate files to project area")
         tooltip.ToolTip(self.toppane.checklist.migrate_settings, text = "Show settings for file migration")
 
         self.toppane.checklist.drc = ttk.Label(self.toppane.checklist, text="DRC",
 		style = 'section.TLabel') 
-        self.toppane.checklist.drc.grid(column = 0, row = 8, ipadx = 2, padx = 2, sticky = 'nsw')
+        self.toppane.checklist.drc.grid(column = 0, row = 10, ipadx = 2, padx = 2, sticky = 'nsw')
         self.toppane.checklist.drc_result = ttk.Button(self.toppane.checklist, text="(not done)",
 		style = 'normal.TButton',
 		command = lambda filename='log/drc.log': self.textdisplay(filename))
-        self.toppane.checklist.drc_result.grid(column = 1, row = 8, ipadx = 2, padx = 2)
+        self.toppane.checklist.drc_result.grid(column = 1, row = 10, ipadx = 2, padx = 2)
         self.toppane.checklist.drc_run = ttk.Button(self.toppane.checklist, text="Run",
 		style = 'normal.TButton', state='disabled', command = self.qflow_drc) 
-        self.toppane.checklist.drc_run.grid(column = 2, row = 8, ipadx = 2, padx = 2)
+        self.toppane.checklist.drc_run.grid(column = 2, row = 10, ipadx = 2, padx = 2)
         self.toppane.checklist.drc_settings = ttk.Button(self.toppane.checklist,
 		text="Settings", style = 'normal.TButton',
 		command =lambda window=self.toppane.settings.drc_settings: self.replace_settings(window)) 
-        self.toppane.checklist.drc_settings.grid(column = 3, row = 8, ipadx = 2, padx = 2)
+        self.toppane.checklist.drc_settings.grid(column = 3, row = 10, ipadx = 2, padx = 2)
         tooltip.ToolTip(self.toppane.checklist.drc_result, text = "Show DRC results")
         tooltip.ToolTip(self.toppane.checklist.drc_run, text = "Run DRC")
         tooltip.ToolTip(self.toppane.checklist.drc_settings, text = "Show settings for DRC")
 
         self.toppane.checklist.lvs = ttk.Label(self.toppane.checklist, text="LVS",
 		style = 'section.TLabel') 
-        self.toppane.checklist.lvs.grid(column = 0, row = 9, ipadx = 2, padx = 2, sticky = 'nsw')
+        self.toppane.checklist.lvs.grid(column = 0, row = 11, ipadx = 2, padx = 2, sticky = 'nsw')
         self.toppane.checklist.lvs_result = ttk.Button(self.toppane.checklist, text="(not done)",
 		style = 'normal.TButton',
 		command = lambda filename='comp.out': self.textdisplay(filename))
-        self.toppane.checklist.lvs_result.grid(column = 1, row = 9, ipadx = 2, padx = 2)
+        self.toppane.checklist.lvs_result.grid(column = 1, row = 11, ipadx = 2, padx = 2)
         self.toppane.checklist.lvs_run = ttk.Button(self.toppane.checklist, text="Run",
 		style = 'normal.TButton', state='disabled', command = self.qflow_lvs) 
-        self.toppane.checklist.lvs_run.grid(column = 2, row = 9, ipadx = 2, padx = 2)
+        self.toppane.checklist.lvs_run.grid(column = 2, row = 11, ipadx = 2, padx = 2)
         self.toppane.checklist.lvs_settings = ttk.Button(self.toppane.checklist,
 		text="Settings", style = 'normal.TButton',
 		command =lambda window=self.toppane.settings.lvs_settings: self.replace_settings(window)) 
-        self.toppane.checklist.lvs_settings.grid(column = 3, row = 9, ipadx = 2, padx = 2)
+        self.toppane.checklist.lvs_settings.grid(column = 3, row = 11, ipadx = 2, padx = 2)
         tooltip.ToolTip(self.toppane.checklist.lvs_result, text = "Show LVS results")
         tooltip.ToolTip(self.toppane.checklist.lvs_run, text = "Run LVS")
         tooltip.ToolTip(self.toppane.checklist.lvs_settings, text = "Show settings for LVS")
@@ -1113,18 +1158,18 @@ class QflowManager(ttk.Frame):
 
         self.toppane.checklist.gds = ttk.Label(self.toppane.checklist, text="GDS",
 		style = 'section.TLabel') 
-        self.toppane.checklist.gds.grid(column = 0, row = 10, ipadx = 2, padx = 2, sticky = 'nsw')
+        self.toppane.checklist.gds.grid(column = 0, row = 12, ipadx = 2, padx = 2, sticky = 'nsw')
         self.toppane.checklist.gds_result = ttk.Button(self.toppane.checklist, text="(not done)",
 		style = 'normal.TButton',
 		command = lambda filename='log/gdsii.log': self.textdisplay(filename))
-        self.toppane.checklist.gds_result.grid(column = 1, row = 10, ipadx = 2, padx = 2)
+        self.toppane.checklist.gds_result.grid(column = 1, row = 12, ipadx = 2, padx = 2)
         self.toppane.checklist.gds_run = ttk.Button(self.toppane.checklist, text="Run",
 		style = 'normal.TButton', state='disabled', command = self.qflow_gds) 
-        self.toppane.checklist.gds_run.grid(column = 2, row = 10, ipadx = 2, padx = 2)
+        self.toppane.checklist.gds_run.grid(column = 2, row = 12, ipadx = 2, padx = 2)
         self.toppane.checklist.gds_settings = ttk.Button(self.toppane.checklist,
 		text="Settings", style = 'normal.TButton',
 		command =lambda window=self.toppane.settings.gds_settings: self.replace_settings(window)) 
-        self.toppane.checklist.gds_settings.grid(column = 3, row = 10, ipadx = 2, padx = 2)
+        self.toppane.checklist.gds_settings.grid(column = 3, row = 12, ipadx = 2, padx = 2)
         tooltip.ToolTip(self.toppane.checklist.gds_result, text = "Show GDS output results")
         tooltip.ToolTip(self.toppane.checklist.gds_run, text = "Generate GDS")
         tooltip.ToolTip(self.toppane.checklist.gds_settings, text = "Show settings for GDS")
@@ -1133,36 +1178,36 @@ class QflowManager(ttk.Frame):
 
         self.toppane.checklist.test = ttk.Label(self.toppane.checklist, text="Testbench",
 		style = 'section.TLabel') 
-        # self.toppane.checklist.test.grid(column = 0, row = 11, ipadx = 2, padx = 2, sticky = 'nsw')
+        # self.toppane.checklist.test.grid(column = 0, row = 13, ipadx = 2, padx = 2, sticky = 'nsw')
         self.toppane.checklist.test_result = ttk.Button(self.toppane.checklist, text="(not done)",
 		style = 'normal.TButton',
 		command = lambda filename='log/testbench.log': self.textdisplay(filename))
-        # self.toppane.checklist.test_result.grid(column = 1, row = 11, ipadx = 2, padx = 2)
+        # self.toppane.checklist.test_result.grid(column = 1, row = 13, ipadx = 2, padx = 2)
         self.toppane.checklist.test_run = ttk.Button(self.toppane.checklist, text="Run",
 		style = 'normal.TButton', state='disabled', command = self.qflow_tb) 
-        # self.toppane.checklist.test_run.grid(column = 2, row = 11, ipadx = 2, padx = 2)
+        # self.toppane.checklist.test_run.grid(column = 2, row = 13, ipadx = 2, padx = 2)
         self.toppane.checklist.test_settings = ttk.Button(self.toppane.checklist,
 		text="Settings", style = 'normal.TButton',
 		command =lambda window=self.toppane.settings.test_settings: self.replace_settings(window)) 
-        # self.toppane.checklist.test_settings.grid(column = 3, row = 11, ipadx = 2, padx = 2)
+        # self.toppane.checklist.test_settings.grid(column = 3, row = 13, ipadx = 2, padx = 2)
         tooltip.ToolTip(self.toppane.checklist.test_result, text = "Show testbench simulation results")
         tooltip.ToolTip(self.toppane.checklist.test_run, text = "Run testbench simulation")
         tooltip.ToolTip(self.toppane.checklist.test_settings, text = "Show settings for testbench simulation")
 
         self.toppane.checklist.clean = ttk.Label(self.toppane.checklist, text="Cleanup",
 		style = 'section.TLabel') 
-        self.toppane.checklist.clean.grid(column = 0, row = 12, ipadx = 2, padx = 2, sticky = 'nsw')
+        self.toppane.checklist.clean.grid(column = 0, row = 14, ipadx = 2, padx = 2, sticky = 'nsw')
         self.toppane.checklist.clean_result = ttk.Button(self.toppane.checklist, text="(not done)",
 		style = 'normal.TButton',
 		command = lambda filename='qflow.log': self.textdisplay(filename))
-        self.toppane.checklist.clean_result.grid(column = 1, row = 12, ipadx = 2, padx = 2)
+        self.toppane.checklist.clean_result.grid(column = 1, row = 14, ipadx = 2, padx = 2)
         self.toppane.checklist.clean_run = ttk.Button(self.toppane.checklist, text="Run",
 		style = 'normal.TButton', state='disabled', command = self.qflow_cleanup) 
-        self.toppane.checklist.clean_run.grid(column = 2, row = 12, ipadx = 2, padx = 2)
+        self.toppane.checklist.clean_run.grid(column = 2, row = 14, ipadx = 2, padx = 2)
         self.toppane.checklist.clean_settings = ttk.Button(self.toppane.checklist,
 		text="Settings", style = 'normal.TButton',
 		command =lambda window=self.toppane.settings.clean_settings: self.replace_settings(window)) 
-        self.toppane.checklist.clean_settings.grid(column = 3, row = 12, ipadx = 2, padx = 2)
+        self.toppane.checklist.clean_settings.grid(column = 3, row = 14, ipadx = 2, padx = 2)
         tooltip.ToolTip(self.toppane.checklist.clean_result, text = "Show cleanup log file")
         tooltip.ToolTip(self.toppane.checklist.clean_run, text = "Run cleanup")
         tooltip.ToolTip(self.toppane.checklist.clean_settings, text = "Show settings for cleanup")
@@ -1254,6 +1299,7 @@ class QflowManager(ttk.Frame):
 
     def set_all_stops(self):
         self.synth_stop.set(1)
+        self.post_synth_stop.set(1)
         self.place_stop.set(1)
         self.sta_stop.set(1)
         self.route_stop.set(1)
@@ -1267,6 +1313,7 @@ class QflowManager(ttk.Frame):
 
     def clear_all_stops(self):
         self.synth_stop.set(0)
+        self.post_synth_stop.set(0)
         self.place_stop.set(0)
         self.sta_stop.set(0)
         self.route_stop.set(0)
@@ -1488,24 +1535,24 @@ class QflowManager(ttk.Frame):
         swapstate = self.drc_swap.get()
         if swapstate == 0:
             # DRC before LVS
-            self.toppane.checklist.drc.grid(column = 0, row = 8, ipadx = 2, padx = 2, sticky = 'nsw')
-            self.toppane.checklist.drc_result.grid(column = 1, row = 8, ipadx = 2, padx = 2, sticky = 'nsw')
-            self.toppane.checklist.drc_run.grid(column = 2, row = 8, ipadx = 2, padx = 2, sticky = 'nsw')
-            self.toppane.checklist.drc_settings.grid(column = 3, row = 8, ipadx = 2, padx = 2, sticky = 'nsw')
-            self.toppane.checklist.lvs.grid(column = 0, row = 9, ipadx = 2, padx = 2, sticky = 'nsw')
-            self.toppane.checklist.lvs_result.grid(column = 1, row = 9, ipadx = 2, padx = 2)
-            self.toppane.checklist.lvs_run.grid(column = 2, row = 9, ipadx = 2, padx = 2)
-            self.toppane.checklist.lvs_settings.grid(column = 3, row = 9, ipadx = 2, padx = 2)
+            self.toppane.checklist.drc.grid(column = 0, row = 10, ipadx = 2, padx = 2, sticky = 'nsw')
+            self.toppane.checklist.drc_result.grid(column = 1, row = 10, ipadx = 2, padx = 2, sticky = 'nsw')
+            self.toppane.checklist.drc_run.grid(column = 2, row = 10, ipadx = 2, padx = 2, sticky = 'nsw')
+            self.toppane.checklist.drc_settings.grid(column = 3, row = 10, ipadx = 2, padx = 2, sticky = 'nsw')
+            self.toppane.checklist.lvs.grid(column = 0, row = 11, ipadx = 2, padx = 2, sticky = 'nsw')
+            self.toppane.checklist.lvs_result.grid(column = 1, row = 11, ipadx = 2, padx = 2)
+            self.toppane.checklist.lvs_run.grid(column = 2, row = 11, ipadx = 2, padx = 2)
+            self.toppane.checklist.lvs_settings.grid(column = 3, row = 11, ipadx = 2, padx = 2)
         else:
             # LVS before DRC
-            self.toppane.checklist.lvs.grid(column = 0, row = 8, ipadx = 2, padx = 2, sticky = 'nsw')
-            self.toppane.checklist.lvs_result.grid(column = 1, row = 8, ipadx = 2, padx = 2)
-            self.toppane.checklist.lvs_run.grid(column = 2, row = 8, ipadx = 2, padx = 2, sticky = 'nsw')
-            self.toppane.checklist.lvs_settings.grid(column = 3, row = 8, ipadx = 2, padx = 2, sticky = 'nsw')
-            self.toppane.checklist.drc.grid(column = 0, row = 9, ipadx = 2, padx = 2, sticky = 'nsw')
-            self.toppane.checklist.drc_result.grid(column = 1, row = 9, ipadx = 2, padx = 2, sticky = 'nsw')
-            self.toppane.checklist.drc_run.grid(column = 2, row = 9, ipadx = 2, padx = 2, sticky = 'nsw')
-            self.toppane.checklist.drc_settings.grid(column = 3, row = 9, ipadx = 2, padx = 2, sticky = 'nsw')
+            self.toppane.checklist.lvs.grid(column = 0, row = 10, ipadx = 2, padx = 2, sticky = 'nsw')
+            self.toppane.checklist.lvs_result.grid(column = 1, row = 10, ipadx = 2, padx = 2)
+            self.toppane.checklist.lvs_run.grid(column = 2, row = 10, ipadx = 2, padx = 2, sticky = 'nsw')
+            self.toppane.checklist.lvs_settings.grid(column = 3, row = 10, ipadx = 2, padx = 2, sticky = 'nsw')
+            self.toppane.checklist.drc.grid(column = 0, row = 11, ipadx = 2, padx = 2, sticky = 'nsw')
+            self.toppane.checklist.drc_result.grid(column = 1, row = 11, ipadx = 2, padx = 2, sticky = 'nsw')
+            self.toppane.checklist.drc_run.grid(column = 2, row = 11, ipadx = 2, padx = 2, sticky = 'nsw')
+            self.toppane.checklist.drc_settings.grid(column = 3, row = 11, ipadx = 2, padx = 2, sticky = 'nsw')
         # Now get the status again. . . 
         self.qflow_get_status()
         # And set the GUI again. . .
@@ -1573,9 +1620,13 @@ class QflowManager(ttk.Frame):
             style = pfstyle if stage == 1 else "normal.TButton"
             self.toppane.checklist.synth_result.configure(text=result, style=style)
             self.toppane.checklist.place_run.config(state = 'disabled')
+            self.toppane.checklist.mbit_run.config(state = 'disabled', text = 'Run')
+            self.toppane.checklist.dft_run.config(state = 'disabled', text = 'Run')
         else:
             self.toppane.checklist.synth_result.configure(text='Okay', style='green.TButton')
             self.toppane.checklist.place_run.config(state = 'enabled', text = 'Run')
+            self.toppane.checklist.mbit_run.config(state = 'enabled', text = 'Run')
+            self.toppane.checklist.dft_run.config(state = 'enabled', text = 'Run')
         if stage <= 2:
             result = pftext if stage == 2 else "(not done)"
             style = pfstyle if stage == 2 else "normal.TButton"
@@ -3034,6 +3085,8 @@ class QflowManager(ttk.Frame):
         self.gui_set_status()
         self.toppane.checklist.synth_result.configure(text="In progress", style='normal.TButton')
         self.toppane.checklist.synth_run.configure(text="Stop", style='normal.TButton')
+        self.toppane.checklist.mbit_result.configure(text="(not done)", style='normal.TButton')
+        self.toppane.checklist.dft_result.configure(text="(not done)", style='normal.TButton')
 
         self.print('Running: qflow ' + self.project + ' synthesize')
         self.update_idletasks()
@@ -3053,6 +3106,95 @@ class QflowManager(ttk.Frame):
         self.watchclock(filename, filemtime, self.done_synth)
         return
 
+    def qflow_mbit(self):
+        status = self.toppane.checklist.mbit_run.cget('text')
+        if status == 'Stop':
+            self.stop_proc()
+            self.gui_set_status()
+            return
+
+        status = self.toppane.checklist.synth_result.cget('text')
+        if status != 'Okay':
+            self.print('Cannot run MBIT until synthesis has passed.')
+            return
+
+        if (self.toppane.checklist.mbit_result.cget('text') == 'In progress'
+                or self.toppane.checklist.dft_result.cget('text') == 'In progress'
+                or self.toppane.checklist.place_run.cget('text') == 'Stop'):
+            self.print('Cannot run MBIT while another post-synthesis stage is active.')
+            return
+
+        self.toppane.checklist.mbit_result.configure(
+            text="In progress", style='normal.TButton')
+        self.toppane.checklist.mbit_run.configure(
+            text="Stop", style='normal.TButton')
+        self.toppane.checklist.dft_run.configure(state='disabled')
+        self.toppane.checklist.place_run.configure(state='disabled')
+
+        self.print('Running: qflow ' + self.project + ' mbit')
+        self.update_idletasks()
+        self.update_project_vars()
+
+        self.qflowproc = subprocess.Popen(
+            [qflow_exec_dir + '/qflow', self.project, 'mbit'],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            bufsize=0,
+            cwd=self.rootpath,
+        )
+        filename = self.logdir + '/mbit.log'
+        try:
+            filemtime = os.stat(filename).st_mtime
+        except OSError:
+            filemtime = 0
+        self.watchclock(filename, filemtime, self.done_mbit)
+        return
+
+    def qflow_dft(self):
+        status = self.toppane.checklist.dft_run.cget('text')
+        if status == 'Stop':
+            self.stop_proc()
+            self.gui_set_status()
+            return
+
+        status = self.toppane.checklist.synth_result.cget('text')
+        if status != 'Okay':
+            self.print('Cannot run DFT until synthesis has passed.')
+            return
+
+        if (self.toppane.checklist.mbit_result.cget('text') == 'In progress'
+                or self.toppane.checklist.dft_result.cget('text') == 'In progress'
+                or self.toppane.checklist.place_run.cget('text') == 'Stop'):
+            self.print('Cannot run DFT while another post-synthesis stage is active.')
+            return
+
+        self.toppane.checklist.dft_result.configure(
+            text="In progress", style='normal.TButton')
+        self.toppane.checklist.dft_run.configure(
+            text="Stop", style='normal.TButton')
+        self.toppane.checklist.mbit_run.configure(state='disabled')
+        self.toppane.checklist.place_run.configure(state='disabled')
+
+        self.print('Running: qflow ' + self.project + ' dft')
+        self.update_idletasks()
+
+        self.qflowproc = subprocess.Popen(
+            [qflow_exec_dir + '/qflow', self.project, 'dft'],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            bufsize=0,
+            cwd=self.rootpath,
+        )
+        filename = self.logdir + '/dft.log'
+        try:
+            filemtime = os.stat(filename).st_mtime
+        except OSError:
+            filemtime = 0
+        self.watchclock(filename, filemtime, self.done_dft)
+        return
+
     def qflow_place(self):
         # If the placement is currently in progress, the 'Run' button stops it.
         status = self.toppane.checklist.place_run.cget('text')
@@ -3066,6 +3208,11 @@ class QflowManager(ttk.Frame):
         status = self.toppane.checklist.synth_result.cget('text')
         if status != 'Okay':
             self.print('Cannot run placement until synthesis has passed.')
+            return
+
+        if (self.toppane.checklist.mbit_run.cget('text') == 'Stop'
+                or self.toppane.checklist.dft_run.cget('text') == 'Stop'):
+            self.print('Cannot run placement while MBIT or DFT is active.')
             return
 
         # Reset all the buttons and status labels below this one
@@ -3671,8 +3818,52 @@ class QflowManager(ttk.Frame):
             self.status = 'place'
             self.gui_set_status()
 
-        if self.status == 'place' and self.synth_stop.get() == 0:
+        if (self.status == 'place' and self.synth_stop.get() == 0
+                and self.post_synth_stop.get() == 0):
             self.qflow_place()
+
+    def done_mbit(self, filename, status):
+        failed = status in ('stop', 'fail')
+        no_change = False
+
+        logfile = self.logdir + '/mbit.log'
+        if os.path.exists(logfile):
+            with open(logfile, 'r', encoding='utf-8') as ifile:
+                text = ifile.read()
+            if 'MBIT FLOW FAILED' in text or 'Error:' in text:
+                failed = True
+            elif 'No eligible flip-flops were banked.' in text:
+                no_change = True
+
+        if failed:
+            self.toppane.checklist.mbit_result.configure(
+                text="Fail", style='red.TButton')
+        elif no_change:
+            self.toppane.checklist.mbit_result.configure(
+                text="No change", style='normal.TButton')
+        else:
+            self.toppane.checklist.mbit_result.configure(
+                text="Done", style='green.TButton')
+
+        self.toppane.checklist.mbit_run.configure(
+            text="Run", style='normal.TButton')
+        self.toppane.checklist.dft_run.configure(state='enabled')
+        self.toppane.checklist.place_run.configure(state='enabled')
+        return
+
+    def done_dft(self, filename, status):
+        if status in ('stop', 'fail'):
+            self.toppane.checklist.dft_result.configure(
+                text="Fail", style='red.TButton')
+        else:
+            self.toppane.checklist.dft_result.configure(
+                text="Placeholder", style='orange.TButton')
+
+        self.toppane.checklist.dft_run.configure(
+            text="Run", style='normal.TButton')
+        self.toppane.checklist.mbit_run.configure(state='enabled')
+        self.toppane.checklist.place_run.configure(state='enabled')
+        return
 
     def done_place(self, filename, status):
         failed = False

@@ -19,6 +19,17 @@ if ( ! -d "${edu14_pdk}" ) then
     exit 1
 endif
 
+set edu14_flow = ""
+if ( ${?EDU14_FLOW_ROOT} ) then
+    set edu14_flow = "${EDU14_FLOW_ROOT}"
+endif
+if ( "${edu14_flow}" == "" ) then
+    set edu14_flow_candidate = "${edu14_pdk}/../edu14_flow"
+    if ( -d "${edu14_flow_candidate}" ) then
+        set edu14_flow = `realpath "${edu14_flow_candidate}"`
+    endif
+endif
+
 set edu14_corner = "tt_025C_0v80"
 if ( ${?EDU14_QFLOW_CORNER} ) then
     set edu14_corner = "${EDU14_QFLOW_CORNER}"
@@ -88,6 +99,7 @@ set base_units = "1000"
 set route_layers = 10
 set num_layers = 10
 set via_stacks = "2"
+set mbit_width = 4
 
 # Magic and GDS support are intentionally not claimed yet.
 set techfile = ""

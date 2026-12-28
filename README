@@ -21,6 +21,15 @@ To compile and install:
 	make
 	make install
 
+Optional post-synthesis stages are available as `mbit` and `dft`.
+
+	mbit: bank single-bit flip-flops into multi-bit library cells
+	dft:  placeholder for a future scan/DFT implementation
+
+They run only when requested and are available as buttons in the GUI after
+synthesis. The MBIT implementation is technology-specific and may be
+provided by the active Qflow technology as an external script.
+
 See full instructions on http://opencircuitdesign.com/qflow/
 
 The ./configure needs arguments for each tool of the tool

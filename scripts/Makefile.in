@@ -48,6 +48,8 @@ HELP_TEXT = qflow_help.txt
 # Master list of synthesis flow scripts to install
 # Synthesis scripts:
 SHELL_SCRIPTS = yosys.sh
+# Optional post-synthesis scripts:
+SHELL_SCRIPTS += mbit.sh dft.sh
 # Placement scripts:
 SHELL_SCRIPTS += graywolf.sh replace.sh
 # Static timing analysys scripts:
