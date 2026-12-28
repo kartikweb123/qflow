@@ -12,7 +12,6 @@ RULES
     layer met7 0.357142857 0.21344917 horizontal
     layer met8 0.25 0.154948287 vertical
     layer met9 0.25 0.154948287 horizontal
-    layer met10 0.166666667 0.103298858 vertical
     via via1 met1 met2
     via via2 met2 met3
     via via3 met3 met4
@@ -21,7 +20,6 @@ RULES
     via via6 met6 met7
     via via7 met7 met8
     via via8 met8 met9
-    via via9 met9 met10
     width met1 28
     width met2 28
     width met3 28
@@ -31,7 +29,6 @@ RULES
     width met7 56
     width met8 80
     width met9 80
-    width met10 120
     width via1 20
     width via2 20
     width via3 20
@@ -40,7 +37,6 @@ RULES
     width via6 40
     width via7 40
     width via8 56
-    width via9 56
     spacing met1 met1 28
     spacing met2 met2 28
     spacing met3 met3 28
@@ -50,7 +46,6 @@ RULES
     spacing met7 met7 48
     spacing met8 met8 64
     spacing met9 met9 64
-    spacing met10 met10 100
     spacing via1 via2 0
     spacing via2 via3 0
     spacing via3 via4 0
@@ -58,7 +53,6 @@ RULES
     spacing via5 via6 0
     spacing via6 via7 0
     spacing via7 via8 0
-    spacing via8 via9 0
     overhang via1 met1 4
     overhang via1 met2 4
     overhang via2 met2 4
@@ -75,8 +69,6 @@ RULES
     overhang via7 met8 20
     overhang via8 met8 12
     overhang via8 met9 12
-    overhang via9 met9 12
-    overhang via9 met10 32
 ENDRULES
 
 *vertical_wire_weight : 1.0

@@ -36,6 +36,7 @@ enabled = false
 
 [placement]
 tool = "graywolf"
+graphics = false
 initial_density = 0.65
 
 [pdn]
@@ -46,7 +47,7 @@ pitch_um = 20.0
 
 [routing]
 tool = "qrouter"
-layers = 10
+layers = 9
 show = false
 
 [sta]

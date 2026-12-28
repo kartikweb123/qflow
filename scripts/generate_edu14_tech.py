@@ -47,7 +47,10 @@ def render_graywolf_par(pdk_root):
             f"Invalid signal maximum layer: {max_layer_name}"
         )
 
-    route_layers = int(match.group(1))
+    requested_layers = int(match.group(1))
+    # Current Qrouter supports at most eight cut types. Keep the Qflow
+    # routed-DEF profile within that stack depth.
+    route_layers = min(requested_layers, 9)
     layers = layers[:route_layers]
     vias = vias[: route_layers - 1]
 

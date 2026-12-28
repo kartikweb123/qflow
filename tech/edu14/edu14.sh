@@ -1,6 +1,15 @@
 #!/bin/tcsh
 # EDU14 Qflow technology initialization.
 
+# Load project-local path and corner settings before resolving the PDK.
+if ( ${?projectpath} ) then
+    set edu14_project_env = "${projectpath}/project_vars.generated.sh"
+    set edu14_project_env = `echo "${edu14_project_env}" | sed -e "s#^~#${HOME}#"`
+    if ( -f "${edu14_project_env}" ) then
+        source "${edu14_project_env}"
+    endif
+endif
+
 set edu14_pdk = ""
 if ( ${?EDU14_PDK_ROOT} ) then
     set edu14_pdk = "${EDU14_PDK_ROOT}"
@@ -49,11 +58,12 @@ endsw
 # Technology and library inputs.
 set leffile = "${edu14_pdk}/libs.ref/edu14_sc/lef/edu14_sc.lef"
 set techleffile = "${edu14_pdk}/libs.tech/openroad/edu14_tech.lef"
-set libertyfile = "${edu14_pdk}/libs.ref/edu14_sc/lib/edu14_sc__${edu14_corner}.lib"
+set libertyfile = "${edu14_pdk}/libs.ref/edu14_sc/lib/edu14_sc__${edu14_corner}__abc.lib"
 set spicefile = edu14_sc_abstract.sp
 
 # Functional cell mapping. Current EDU14 flops have no reset or preset.
 set flopcell = DFF_X1
+set flopcells = "DFF_X1 EDFF_X1"
 set floppinout = Q
 set floppinin = D
 set floppinclk = CLK
@@ -96,10 +106,11 @@ set separator = "_X"
 
 # Routed-DEF milestone settings. Signal pins are on met3.
 set base_units = "1000"
-set route_layers = 10
-set num_layers = 10
+set route_layers = 9
+set num_layers = 9
 set via_stacks = "2"
 set mbit_width = 4
+set graywolf_options = "-n"
 
 # Magic and GDS support are intentionally not claimed yet.
 set techfile = ""

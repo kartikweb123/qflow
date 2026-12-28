@@ -69,6 +69,10 @@ original netlist as `<module>_prembit.v`.
 The maximum bank width defaults to 4. Override it in `project_vars.sh`
 with `set mbit_width = 8` before running MBIT.
 
+Qflow selects the `__abc.lib` Liberty view for Yosys mapping. It contains
+every logical cell except the MUX8 family, which is retained in the full
+Liberty file for STA and explicit instantiation.
+
 Qflow currently permits signal routing on met1-met10. EDU14 pins begin on
 met3, so the profile limits the stack to met1-met10 but does not yet express
 a minimum signal-routing layer.

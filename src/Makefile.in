@@ -125,7 +125,10 @@ install: $(TARGETS)
 	fi
 	@if test "${HAVE_YOSYS}" = "1"; then \
 	(cd $(DESTDIR)${INSTALL_BININSTALL};  $(RM) -f yosys;  ln -s $(QFLOW_YOSYS_PATH) yosys); \
-	(cd $(DESTDIR)${INSTALL_BININSTALL};  $(RM) -f yosys-abc;  ln -s $(QFLOW_YOSYS_PATH)-abc yosys-abc); \
+	(cd $(DESTDIR)${INSTALL_BININSTALL};  $(RM) -f yosys-abc; \
+	abc="$(QFLOW_YOSYS_PATH)-abc"; \
+	if test ! -x "$$abc"; then abc="$$(command -v abc)"; fi; \
+	test -n "$$abc"; ln -s "$$abc" yosys-abc); \
 	fi
 	@if test "${HAVE_OPENTIMER}" = "1"; then \
 	(cd $(DESTDIR)${INSTALL_BININSTALL};  $(RM) -f ot-shell;  ln -s $(QFLOW_OPENTIMER_PATH) ot-shell); \

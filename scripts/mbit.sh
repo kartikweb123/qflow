@@ -102,14 +102,19 @@ if ( ! -f ${banker} ) then
    exit 1
 endif
 
-echo "Banking ${flopcell}, maximum width ${mbit_width}" \
+set floplist = ${flopcell}
+if ( ${?flopcells} ) then
+   set floplist = "${flopcells}"
+endif
+
+echo "Banking ${floplist}, maximum width ${mbit_width}" \
    |& tee -a ${logfile}
 python3 ${banker} \
    --input-verilog ${backupv} \
    --output-verilog ${outputv} \
    --liberty ${libertyfile} \
    --top ${modulename} \
-   --flop-cell ${flopcell} \
+   --flop-cells "${floplist}" \
    --max-width ${mbit_width} \
    --yosys ${yosysexe} \
    --work-dir ${workdir} \
