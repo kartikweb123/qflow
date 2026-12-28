@@ -51,6 +51,26 @@ qflow_exec_dir = 'SUBST_EXEC_DIR'
 # Qflow version information
 qflow_version = 'QFLOW_VERSION' + '.' + 'QFLOW_REVISION'
 
+def normalize_dialog_path(result):
+    """Return one path-like value from a Tk dialog result."""
+    if result is None:
+        return ''
+
+    if isinstance(result, (tuple, list)):
+        candidates = [
+            item for item in result
+            if isinstance(item, (str, os.PathLike))
+            and os.fspath(item)
+        ]
+        if not candidates:
+            return ''
+        result = candidates[0]
+
+    try:
+        return os.fspath(result)
+    except TypeError:
+        return ''
+
 #---------------------------------------------------------------
 # Simple dialog for confirming technology change (full reset)
 #---------------------------------------------------------------
@@ -4179,18 +4199,21 @@ class QflowManager(ttk.Frame):
         return errors
 
     def choose_verilog(self):
-        srcfile = filedialog.askopenfilename(initialdir = os.getcwd(),
+        srcfile = normalize_dialog_path(filedialog.askopenfilename(
+			initialdir = os.getcwd(),
 			title = "Find a verilog source file.",
 			filetypes = (("verilog files","*.v"),
-			("system verilog files","*.sv"), ("all files","*.*")))
+			("system verilog files","*.sv"), ("all files","*.*"))))
         if srcfile != '':
             self.print("Selected source file " + str(srcfile))
             self.set_verilog(srcfile)
             self.qflow_get_status()
 
     def choose_project(self):
-        project = filedialog.askdirectory(initialdir = os.getcwd(),
-			title = "Find a project.")
+        project = normalize_dialog_path(
+            filedialog.askdirectory(initialdir = os.getcwd(),
+                title = "Find a project.")
+        )
         if project != '':
             self.print("Selected project " + str(project))
             self.set_project(project)
@@ -4325,6 +4348,8 @@ class QflowManager(ttk.Frame):
         # self.print('self.verilog = ' + str(self.verilog))
 
     def set_project(self, rootpath, project_name=None):
+        rootpath = normalize_dialog_path(rootpath)
+
         if self.logfile:
             self.logfile.close()
             self.logfile = None
