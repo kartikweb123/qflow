@@ -26,7 +26,9 @@ scripts/place2lef2.tcl
 scripts/place2net2.tcl
 scripts/powerbus.tcl
 scripts/qflow
+scripts/qflow-toml
 scripts/qflow.sh
+scripts/qflow_toml.py
 scripts/ybuffer.tcl
 scripts/ypostproc.tcl
 src/blif2BSpice

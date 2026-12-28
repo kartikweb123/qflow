@@ -42,7 +42,7 @@ TCL_SCRIPTS += removeblocks.tcl
 PYTHON_SCRIPTS = spi2xspice.py consoletext.py pinmanager.py
 PYTHON_SCRIPTS += tksimpledialog.py helpwindow.py qflow_manager.py
 PYTHON_SCRIPTS += textreport.py tooltip.py count_lvs.py preproc.py
-PYTHON_SCRIPTS += migrate.py
+PYTHON_SCRIPTS += migrate.py qflow_toml.py
 HELP_TEXT = qflow_help.txt
 
 # Master list of synthesis flow scripts to install
@@ -70,6 +70,7 @@ SHELL_SCRIPTS += magic_view.sh
 SHELL_SCRIPTS += qflow.sh checkdirs.sh
 SHELL_SCRIPTS += cleanup.sh
 MAIN_SCRIPT = qflow
+CONFIG_SCRIPT = qflow-toml
 
 SCRIPTINSTALL = ${QFLOW_LIB_DIR}/scripts
 TECHINSTALL = ${QFLOW_LIB_DIR}/tech
@@ -81,12 +82,16 @@ INSTALL_TECHINSTALL = @DIST_DIR@/share/qflow/tech
 INSTALL_QFLOWEXECPATH = @DIST_DIR@/share/qflow/bin
 INSTALL_EXECINSTALL = @DIST_DIR@/bin
 
-all:	$(MAIN_SCRIPT).in qflow.sh
+all:	$(MAIN_SCRIPT).in qflow.sh $(CONFIG_SCRIPT).in
 	$(MAKE) launcher
 
 launcher:  $(MAIN_SCRIPT).in
 	sed -e '/QFLOW_SCRIPT_DIR/s#QFLOW_SCRIPT_DIR#$(SCRIPTINSTALL)#' \
 	$(MAIN_SCRIPT).in > $(MAIN_SCRIPT)
+
+qflow-toml: qflow-toml.in
+	sed -e '/QFLOW_SCRIPT_DIR/s#QFLOW_SCRIPT_DIR#$(SCRIPTINSTALL)#' \
+	qflow-toml.in > qflow-toml
 
 checkdirs.sh:  checkdirs.sh.in
 	sed -e '/SUBST_TECH_DIR/s#SUBST_TECH_DIR#$(TECHINSTALL)#' \
@@ -131,6 +136,9 @@ preproc.py: preproc.py.in
 	sed -e 's#ENV_PATH#$(ENV_PATH)#' $< > $@
 
 migrate.py: migrate.py.in
+	sed -e 's#ENV_PATH#$(ENV_PATH)#' $< > $@
+
+qflow_toml.py: qflow_toml.py.in
 	sed -e 's#ENV_PATH#$(ENV_PATH)#' $< > $@
 
 qflow_manager.py: qflow_manager.py.in
@@ -205,7 +213,7 @@ annotate.tcl: annotate.tcl.in
 arrangepins.tcl: arrangepins.tcl.in
 	sed -e 's#TCLSH_PATH#$(TCLSH_PATH)#' $< > $@
 
-install: $(TCL_SCRIPTS) $(PYTHON_SCRIPTS) $(SHELL_SCRIPTS) $(MAIN_SCRIPT) $(HELP_TEXT)
+install: $(TCL_SCRIPTS) $(PYTHON_SCRIPTS) $(SHELL_SCRIPTS) $(MAIN_SCRIPT) $(CONFIG_SCRIPT) $(HELP_TEXT)
 	@echo "Installing qflow TCL scripts"
 	$(INSTALL) -d $(DESTDIR)${INSTALL_SCRIPTINSTALL}
 	for target in $(TCL_SCRIPTS); do \
@@ -226,9 +234,11 @@ install: $(TCL_SCRIPTS) $(PYTHON_SCRIPTS) $(SHELL_SCRIPTS) $(MAIN_SCRIPT) $(HELP
 	@echo "Installing qflow executable"
 	$(INSTALL) -d $(DESTDIR)${INSTALL_EXECINSTALL}
 	$(INSTALL) ${MAIN_SCRIPT} $(DESTDIR)${INSTALL_EXECINSTALL}
+	$(INSTALL) ${CONFIG_SCRIPT} $(DESTDIR)${INSTALL_EXECINSTALL}
 
 clean:
 	$(RM) $(MAIN_SCRIPT)
+	$(RM) $(CONFIG_SCRIPT)
 	$(RM) checkdirs.sh
 	$(RM) qflow.sh
 	$(RM) $(TCL_SCRIPTS)
@@ -236,6 +246,7 @@ clean:
 
 distclean:
 	$(RM) $(MAIN_SCRIPT)
+	$(RM) $(CONFIG_SCRIPT)
 	$(RM) checkdirs.sh
 	$(RM) qflow.sh
 	$(RM) $(TCL_SCRIPTS)
@@ -244,3 +255,4 @@ distclean:
 uninstall:
 	$(RM) -rf ${SCRIPTINSTALL}
 	$(RM) ${EXECINSTALL}/${MAIN_SCRIPT}
+	$(RM) ${EXECINSTALL}/${CONFIG_SCRIPT}

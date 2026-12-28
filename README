@@ -30,6 +30,22 @@ They run only when requested and are available as buttons in the GUI after
 synthesis. The MBIT implementation is technology-specific and may be
 provided by the active Qflow technology as an external script.
 
+TOML automation
+---------------
+
+The `qflow-toml` command prepares project directories, generates
+`project_vars.sh`, validates EDU14 technology paths, and invokes Qflow:
+
+```sh
+qflow-toml validate examples/edu14_counter.toml
+qflow-toml render examples/edu14_counter.toml
+qflow-toml run examples/edu14_counter.toml --dry-run
+qflow-toml run examples/edu14_counter.toml
+```
+
+Generated variables are kept in `project_vars.sh`. Manual shell overrides
+can be placed in `project_vars.local.sh` and are sourced automatically.
+
 See full instructions on http://opencircuitdesign.com/qflow/
 
 The ./configure needs arguments for each tool of the tool

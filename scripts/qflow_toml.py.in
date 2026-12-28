@@ -1,0 +1,575 @@
+#!/usr/bin/env python3
+"""Prepare and run Qflow projects from a TOML configuration."""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # pragma: no cover - Python 3.10 fallback
+    try:
+        import tomli as tomllib
+    except ModuleNotFoundError as error:
+        raise SystemExit(
+            "qflow-toml requires Python 3.11+ or the tomli package"
+        ) from error
+
+
+DEFAULT_ACTIONS = [
+    "synthesize",
+    "place",
+    "sta",
+    "route",
+    "backanno",
+]
+
+ACTION_ALIASES = {
+    "synth": "synthesize",
+    "routing": "route",
+    "backannotate": "backanno",
+    "migration": "migrate",
+    "gds": "gdsii",
+    "cleanup": "clean",
+}
+
+VALID_ACTIONS = [
+    "synthesize",
+    "mbit",
+    "dft",
+    "place",
+    "sta",
+    "route",
+    "backanno",
+    "migrate",
+    "drc",
+    "lvs",
+    "gdsii",
+    "clean",
+    "purge",
+    "display",
+]
+
+TOOL_KEYS = {
+    "synthesis": "synthesis_tool",
+    "placement": "placement_tool",
+    "sta": "sta_tool",
+    "routing": "router_tool",
+    "migration": "migrate_tool",
+    "drc": "drc_tool",
+    "lvs": "lvs_tool",
+    "gds": "gds_tool",
+    "display": "display_tool",
+}
+
+CORNER_RE = re.compile(r"[A-Za-z0-9_.-]+")
+TOOL_RE = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+
+
+@dataclass
+class Project:
+    config_path: Path
+    config_dir: Path
+    config: dict
+    project_name: str
+    top: str
+    sources: list
+    working_dir: Path
+    technology: str
+    actions: list
+    environment: dict
+
+
+def expand_path(value, base):
+    path = Path(os.path.expandvars(str(value))).expanduser()
+    if not path.is_absolute():
+        path = base / path
+    return path.resolve()
+
+
+def require_table(config, name):
+    value = config.get(name, {})
+    if not isinstance(value, dict):
+        raise ValueError(f"[{name}] must be a TOML table")
+    return value
+
+
+def tcsh_string(value):
+    text = str(value)
+
+    if "\n" in text or "\r" in text or "\0" in text:
+        raise ValueError("TCSH variable values cannot contain newlines")
+
+    escaped = (
+        text.replace("\\", "\\\\")
+        .replace('"', '\\"')
+        .replace("$", "\\$")
+        .replace("`", "\\`")
+    )
+    return f'"{escaped}"'
+
+
+def canonical_actions(config):
+    flow = require_table(config, "flow")
+    raw = flow.get("actions", DEFAULT_ACTIONS)
+
+    if not isinstance(raw, list):
+        raise ValueError("[flow].actions must be an array")
+
+    selected = set()
+
+    for action in raw:
+        if not isinstance(action, str):
+            raise ValueError("Every action must be a string")
+
+        action = ACTION_ALIASES.get(action, action)
+        if action not in VALID_ACTIONS:
+            raise ValueError(f"Unknown Qflow action: {action}")
+        selected.add(action)
+
+    mbit = require_table(config, "mbit")
+    if "enabled" in mbit:
+        if mbit["enabled"]:
+            selected.add("mbit")
+        else:
+            selected.discard("mbit")
+
+    dft = require_table(config, "dft")
+    if "enabled" in dft:
+        if dft["enabled"]:
+            selected.add("dft")
+        else:
+            selected.discard("dft")
+
+    return [
+        action
+        for action in VALID_ACTIONS
+        if action in selected
+    ]
+
+
+def load_project(path):
+    config_path = Path(path).expanduser().resolve()
+    if not config_path.is_file():
+        raise FileNotFoundError(config_path)
+
+    with config_path.open("rb") as ifile:
+        config = tomllib.load(ifile)
+
+    config_dir = config_path.parent
+    project = require_table(config, "project")
+
+    top = project.get("top")
+    if not isinstance(top, str) or not top:
+        raise ValueError("[project].top is required")
+
+    project_name = project.get("name", top)
+    if not isinstance(project_name, str) or not project_name:
+        raise ValueError("[project].name must be a non-empty string")
+
+    raw_sources = project.get("sources", project.get("source"))
+    if raw_sources is None:
+        raise ValueError(
+            "[project].source or [project].sources is required"
+        )
+
+    if isinstance(raw_sources, str):
+        raw_sources = [raw_sources]
+
+    if not isinstance(raw_sources, list) or not raw_sources:
+        raise ValueError("[project].sources must be a non-empty array")
+
+    sources = []
+    seen_names = set()
+
+    for raw in raw_sources:
+        if not isinstance(raw, str):
+            raise ValueError("Source paths must be strings")
+
+        source = expand_path(raw, config_dir)
+        if not source.is_file():
+            raise FileNotFoundError(source)
+
+        if source.name in seen_names:
+            raise ValueError(
+                f"Duplicate source filename: {source.name}"
+            )
+
+        seen_names.add(source.name)
+        sources.append(source)
+
+    working_dir = expand_path(
+        project.get("working_dir", "run"),
+        config_dir,
+    )
+
+    technology = require_table(config, "technology")
+    tech_name = technology.get("name")
+
+    if not isinstance(tech_name, str) or not tech_name:
+        raise ValueError("[technology].name is required")
+
+    environment = os.environ.copy()
+
+    for key, variable in [
+        ("pdk_root", "EDU14_PDK_ROOT"),
+        ("flow_root", "EDU14_FLOW_ROOT"),
+        ("qflow_tech_dir", "QFLOW_TECH_DIR"),
+    ]:
+        value = technology.get(key)
+        if value:
+            environment[variable] = str(
+                expand_path(value, config_dir)
+            )
+
+    corner = technology.get("corner")
+    if corner:
+        if not isinstance(corner, str) or not CORNER_RE.fullmatch(corner):
+            raise ValueError("Invalid technology corner")
+        environment["EDU14_QFLOW_CORNER"] = corner
+
+    actions = canonical_actions(config)
+    if not actions:
+        raise ValueError("At least one Qflow action must be selected")
+
+    return Project(
+        config_path=config_path,
+        config_dir=config_dir,
+        config=config,
+        project_name=project_name,
+        top=top,
+        sources=sources,
+        working_dir=working_dir,
+        technology=tech_name,
+        actions=actions,
+        environment=environment,
+    )
+
+
+def validate_edu14(project):
+    technology = require_table(project.config, "technology")
+    if project.technology != "edu14":
+        return
+
+    pdk_raw = technology.get("pdk_root")
+
+    if not pdk_raw:
+        return
+
+    pdk = expand_path(pdk_raw, project.config_dir)
+    required = [
+        pdk / "libs.tech/openroad/edu14_tech.lef",
+        pdk / "libs.ref/edu14_sc/lef/edu14_sc.lef",
+        pdk / "libs.ref/edu14_sc/verilog/edu14_sc__blackbox.v",
+    ]
+
+    corner = technology.get("corner", "tt_025C_0v80")
+    required.append(
+        pdk / "libs.ref/edu14_sc/lib"
+        / f"edu14_sc__{corner}.lib"
+    )
+
+    for path in required:
+        if not path.is_file():
+            raise FileNotFoundError(path)
+
+    if "mbit" in project.actions:
+        flow_raw = technology.get("flow_root")
+        if flow_raw:
+            flow = expand_path(flow_raw, project.config_dir)
+        else:
+            flow = pdk.parent / "edu14_flow"
+
+        banker = flow / "scripts/synthesis/mbit_bank.py"
+        if not banker.is_file():
+            raise FileNotFoundError(banker)
+
+
+def render_project_vars(project):
+    config = project.config
+    lines = [
+        "#!/bin/tcsh -f",
+        "# Generated by qflow-toml. Manual overrides belong in",
+        "# project_vars.local.sh.",
+        "",
+    ]
+
+    for section, variable in TOOL_KEYS.items():
+        table = require_table(config, section)
+        value = table.get("tool")
+        if value:
+            if not TOOL_RE.fullmatch(str(value)):
+                raise ValueError(
+                    f"[{section}].tool contains invalid characters"
+                )
+            lines.append(
+                f"set {variable} = {tcsh_string(value)}"
+            )
+
+    synthesis = require_table(config, "synthesis")
+    yosys_options = synthesis.get("options")
+    if yosys_options is not None:
+        lines.append(
+            "set yosys_options = " + tcsh_string(yosys_options)
+        )
+
+    if synthesis.get("nofanout"):
+        lines.append("set nofanout = 1")
+    if synthesis.get("nobuffers"):
+        lines.append("set nobuffers = 1")
+    if synthesis.get("inbuffers"):
+        lines.append("set inbuffers = 1")
+
+    latency = synthesis.get("fanout_latency_ps")
+    load = synthesis.get("fanout_load_ff")
+    if latency is not None or load is not None:
+        latency = 200 if latency is None else int(latency)
+        load = 30 if load is None else float(load)
+        lines.append(
+            "set fanout_options = "
+            + tcsh_string(f"-l {latency} -c {load:g}")
+        )
+
+    mbit = require_table(config, "mbit")
+    if "max_width" in mbit:
+        width = int(mbit["max_width"])
+        if width not in (2, 4, 8):
+            raise ValueError("[mbit].max_width must be 2, 4, or 8")
+        lines.append(f"set mbit_width = {width}")
+
+    placement = require_table(config, "placement")
+    if "initial_density" in placement:
+        density = float(placement["initial_density"])
+        if not 0 < density <= 2:
+            raise ValueError(
+                "[placement].initial_density is out of range"
+            )
+        lines.append(f"set initial_density = {density:g}")
+
+    pdn = require_table(config, "pdn")
+    if pdn.get("enabled", True):
+        if pdn.get("include_stripes", True):
+            width = float(pdn.get("width_um", 0.4))
+            pitch = float(pdn.get("pitch_um", 20.0))
+            if width <= 0 or pitch <= width:
+                raise ValueError(
+                    "[pdn] stripe width/pitch are invalid"
+                )
+            lines.append(
+                "set addspacers_options = "
+                + tcsh_string(
+                    f"-stripe {width:g} {pitch:g} PG"
+                )
+            )
+        else:
+            lines.append('set addspacers_options = ""')
+    else:
+        lines.append('set addspacers_options = ""')
+
+    routing = require_table(config, "routing")
+    if "layers" in routing:
+        layers = routing["layers"]
+        if layers != "max":
+            layers = int(layers)
+            if layers < 1:
+                raise ValueError("[routing].layers must be positive")
+            lines.append(f"set route_layers = {layers}")
+
+    if routing.get("show"):
+        lines.append("set route_show = 1")
+
+    sta = require_table(config, "sta")
+    sta_options = sta.get("options")
+    if sta_options is not None:
+        lines.append(
+            "set vesta_options = " + tcsh_string(sta_options)
+        )
+
+    lines.extend([
+        "",
+        "if ( -f project_vars.local.sh ) then",
+        "   source project_vars.local.sh",
+        "endif",
+        "",
+    ])
+    return "\n".join(lines)
+
+
+def prepare_working_directory(project):
+    root = project.working_dir
+    source_dir = root / "source"
+    source_dir.mkdir(parents=True, exist_ok=True)
+
+    for name in ("synthesis", "layout", "log"):
+        (root / name).mkdir(parents=True, exist_ok=True)
+
+    for source in project.sources:
+        destination = source_dir / source.name
+        if source != destination:
+            shutil.copy2(source, destination)
+
+    snapshot = root / "qflow-config.toml"
+    if project.config_path != snapshot:
+        shutil.copy2(project.config_path, snapshot)
+
+    (root / "project_vars.sh").write_text(
+        render_project_vars(project)
+    )
+
+    effective = {
+        "config": str(project.config_path),
+        "project": project.project_name,
+        "top": project.top,
+        "working_dir": str(project.working_dir),
+        "technology": project.technology,
+        "actions": project.actions,
+        "sources": [str(source) for source in project.sources],
+    }
+    (root / "qflow-effective.json").write_text(
+        json.dumps(effective, indent=2) + "\n"
+    )
+
+
+def qflow_commands(project, qflow):
+    prep = [
+        qflow,
+        "-p",
+        str(project.working_dir),
+        "-T",
+        project.technology,
+        project.top,
+    ]
+    run = [
+        qflow,
+        project.top,
+        *project.actions,
+    ]
+    return prep, run
+
+
+def resolve_qflow(explicit):
+    if explicit:
+        path = Path(explicit).expanduser().resolve()
+        if not path.is_file() or not os.access(path, os.X_OK):
+            raise FileNotFoundError(path)
+        return str(path)
+
+    path = shutil.which("qflow")
+    if path is None:
+        raise RuntimeError("qflow executable not found on PATH")
+    return path
+
+
+def command_validate(project):
+    validate_edu14(project)
+    render_project_vars(project)
+
+    print(f"Configuration: {project.config_path}")
+    print(f"Technology:    {project.technology}")
+    print(f"Top module:    {project.top}")
+    print(f"Working dir:   {project.working_dir}")
+    print(f"Actions:       {' '.join(project.actions)}")
+    print("Configuration validation: PASS")
+
+
+def command_render(project):
+    validate_edu14(project)
+    prepare_working_directory(project)
+
+    print(f"Prepared Qflow project: {project.working_dir}")
+    print(f"Variables: {project.working_dir / 'project_vars.sh'}")
+    print(
+        "Start Qflow preparation with:\n"
+        f"  qflow -p {project.working_dir} "
+        f"-T {project.technology} {project.top}"
+    )
+
+
+def command_run(project, qflow, dry_run):
+    validate_edu14(project)
+    prepare_working_directory(project)
+
+    if dry_run:
+        qflow_path = qflow or "qflow"
+    else:
+        qflow_path = resolve_qflow(qflow)
+
+    prep, run = qflow_commands(project, qflow_path)
+
+    print(f"Preparing: {' '.join(prep)}")
+    if dry_run:
+        print(f"Run:       {' '.join(run)}")
+        print("Dry run complete; no Qflow process was started.")
+        return
+
+    subprocess.run(
+        prep,
+        cwd=project.working_dir,
+        env=project.environment,
+        check=True,
+    )
+    subprocess.run(
+        run,
+        cwd=project.working_dir,
+        env=project.environment,
+        check=True,
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    for name in ("validate", "render", "run"):
+        command = subparsers.add_parser(name)
+        command.add_argument("config", type=Path)
+
+        if name == "run":
+            command.add_argument(
+                "--qflow",
+                help="Path to the qflow executable",
+            )
+            command.add_argument(
+                "--dry-run",
+                action="store_true",
+                help="Prepare files and print commands only",
+            )
+
+    args = parser.parse_args()
+
+    try:
+        project = load_project(args.config)
+
+        if args.command == "validate":
+            command_validate(project)
+        elif args.command == "render":
+            command_render(project)
+        else:
+            command_run(
+                project,
+                args.qflow,
+                args.dry_run,
+            )
+    except (
+        FileNotFoundError,
+        KeyError,
+        RuntimeError,
+        TypeError,
+        ValueError,
+        subprocess.CalledProcessError,
+    ) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+

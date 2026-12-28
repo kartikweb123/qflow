@@ -1,0 +1,2 @@
+#!/bin/sh
+exec QFLOW_SCRIPT_DIR/qflow_toml.py "$@"

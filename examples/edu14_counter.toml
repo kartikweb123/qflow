@@ -1,0 +1,54 @@
+[project]
+name = "edu14_counter"
+top = "edu14_counter"
+source = "edu14_counter.v"
+working_dir = "../../runs/edu14_counter"
+
+[technology]
+name = "edu14"
+pdk_root = "../../edu14"
+flow_root = "../../edu14_flow"
+qflow_tech_dir = "../tech"
+corner = "tt_025C_0v80"
+
+[flow]
+actions = [
+  "synthesize",
+  "place",
+  "sta",
+  "route",
+  "backanno",
+]
+
+[synthesis]
+tool = "yosys"
+nofanout = false
+fanout_latency_ps = 200
+fanout_load_ff = 30
+options = ""
+
+[mbit]
+enabled = true
+max_width = 4
+
+[dft]
+enabled = false
+
+[placement]
+tool = "graywolf"
+initial_density = 0.65
+
+[pdn]
+enabled = true
+include_stripes = true
+width_um = 0.4
+pitch_um = 20.0
+
+[routing]
+tool = "qrouter"
+layers = 10
+show = false
+
+[sta]
+tool = "vesta"
+options = "--summary reports --long"
