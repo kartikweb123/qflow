@@ -198,7 +198,10 @@ class QflowManager(ttk.Frame):
 
         pane = tkinter.PanedWindow(self, orient = 'vertical', sashrelief='groove', sashwidth=6)
         pane.pack(side = 'top', fill = 'both', expand = 'true')
-        self.toppane = ttk.Frame(pane)
+        self.mainpane = tkinter.PanedWindow(pane, orient = 'horizontal',
+                sashrelief='groove', sashwidth=6)
+        self.toppane = ttk.Frame(self.mainpane)
+        self.rightpane = ttk.Frame(self.mainpane)
         self.botpane = ttk.Frame(pane)
 
         # Get username
@@ -1217,15 +1220,35 @@ class QflowManager(ttk.Frame):
         ttk.Separator(self.toppane, orient='vertical').pack(side = 'left', fill = 'y')
         self.toppane.settings.pack(side = 'left', fill = 'both', expand = 'true')
 
-        # Add a text window below the project name to capture output.  Redirect
-        # print statements to it.
+        # Place the live console in a right-hand pane.  Redirect print
+        # statements to it and keep selection/copy controls close to it.
 
-        self.botpane.console = ttk.Frame(self.botpane)
-        self.botpane.console.pack(side = 'top', fill = 'both', expand = 'true')
+        self.rightpane.console = ttk.Frame(self.rightpane)
+        self.rightpane.console.pack(side = 'top', fill = 'both', expand = 'true')
 
-        self.text_box = ConsoleText(self.botpane.console, wrap='word', height = 4)
+        self.rightpane.console.header = ttk.Frame(self.rightpane.console)
+        self.rightpane.console.header.pack(side = 'top', fill = 'x')
+
+        self.rightpane.console.header.title = ttk.Label(
+                self.rightpane.console.header, text="Console / Log",
+                style = 'section.TLabel')
+        self.rightpane.console.header.title.pack(side = 'left', padx = 5)
+
+        self.rightpane.console.header.copy_button = ttk.Button(
+                self.rightpane.console.header, text="Copy",
+                style = 'normal.TButton',
+                command=lambda: self.text_box.copy_selection())
+        self.rightpane.console.header.copy_button.pack(side = 'right', padx = 2)
+
+        self.rightpane.console.header.copy_all_button = ttk.Button(
+                self.rightpane.console.header, text="Copy All",
+                style = 'normal.TButton',
+                command=lambda: self.text_box.copy_all())
+        self.rightpane.console.header.copy_all_button.pack(side = 'right', padx = 2)
+
+        self.text_box = ConsoleText(self.rightpane.console, wrap='word', height = 24)
         self.text_box.pack(side='left', fill='both', expand='true')
-        console_scrollbar = ttk.Scrollbar(self.botpane.console)
+        console_scrollbar = ttk.Scrollbar(self.rightpane.console)
         console_scrollbar.pack(side='right', fill='y')
         # attach console to scrollbar
         self.text_box.config(yscrollcommand = console_scrollbar.set)
@@ -1254,9 +1277,15 @@ class QflowManager(ttk.Frame):
         self.botpane.bbar.edit_button.grid(column = 2, row = 0, padx = 5)
 
         # Add the panes once the internal geometry is known.
-        pane.add(self.toppane)
+        self.mainpane.add(self.toppane)
+        self.mainpane.add(self.rightpane)
+        self.mainpane.paneconfig(self.toppane, minsize=680, stretch='always')
+        self.mainpane.paneconfig(self.rightpane, minsize=320, stretch='always')
+        pane.add(self.mainpane)
         pane.add(self.botpane)
-        pane.paneconfig(self.toppane, stretch='first')
+        pane.paneconfig(self.mainpane, stretch='always')
+        pane.paneconfig(self.botpane, stretch='never', minsize=36)
+        self.root.minsize(1000, 650)
 
     def print(self, message, file=None, end='\n', flush=False):
         # Local print routine.  

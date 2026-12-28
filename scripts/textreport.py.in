@@ -15,6 +15,7 @@ import os
 import re
 import tkinter
 from tkinter import ttk
+from consoletext import ConsoleText
 
 class TextReport(tkinter.Toplevel):
     """Qflow text report window."""
@@ -39,7 +40,8 @@ class TextReport(tkinter.Toplevel):
         self.hframe.grid(column = 0, row = 2, sticky = "news")
         self.hframe.textdisplay = ttk.Frame(self.hframe)
         self.hframe.textdisplay.pack(side = 'left', fill = 'both', expand = 'true')
-        self.hframe.textdisplay.page = tkinter.Text(self.hframe.textdisplay, wrap='word')
+        self.hframe.textdisplay.page = ConsoleText(
+            self.hframe.textdisplay, wrap='word')
         self.hframe.textdisplay.page.pack(side = 'top', fill = 'both', expand = 'true')
         # Add scrollbar to text window
         self.hframe.scrollbar = ttk.Scrollbar(self.hframe)
@@ -52,7 +54,19 @@ class TextReport(tkinter.Toplevel):
         self.bbar.grid(column = 0, row = 3, sticky = "news")
         self.bbar.close_button = ttk.Button(self.bbar, text='Close',
 		command=self.close, style = 'normal.TButton')
-        self.bbar.close_button.grid(column=0, row=0, padx = 5)
+        self.bbar.close_button.grid(column=2, row=0, padx = 5)
+
+        self.bbar.copy_button = ttk.Button(
+            self.bbar, text='Copy Selection',
+            command=lambda: self.hframe.textdisplay.page.copy_selection(),
+            style = 'normal.TButton')
+        self.bbar.copy_button.grid(column=0, row=0, padx = 5)
+
+        self.bbar.copy_all_button = ttk.Button(
+            self.bbar, text='Copy All',
+            command=lambda: self.hframe.textdisplay.page.copy_all(),
+            style = 'normal.TButton')
+        self.bbar.copy_all_button.grid(column=1, row=0, padx = 5)
 
         self.rowconfigure(0, weight=0)
         self.rowconfigure(1, weight=0)
@@ -80,8 +94,10 @@ class TextReport(tkinter.Toplevel):
                 self.add_text_from_file(filename)
 
         # Remove and replace contents
+        self.hframe.textdisplay.page.set_writable(True)
         self.hframe.textdisplay.page.delete('1.0', 'end')
         self.hframe.textdisplay.page.insert('end', self.text)
+        self.hframe.textdisplay.page.set_writable(False)
         self.texttitle.configure(text = self.title)
         self.open()
 
