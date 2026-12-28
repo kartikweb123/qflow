@@ -63,11 +63,15 @@ class ConsoleText(tkinter.Text):
         self.bind('<Command-a>', self.select_all)
         self.bind('<Button-3>', self.show_menu)
         self.bind('<<Copy>>', self.copy_selection)
+        self.bind('<ButtonPress-1>', self.start_mouse_selection)
+        self.bind('<B1-Motion>', self.extend_mouse_selection)
+        self.bind('<ButtonRelease-1>', self.finish_mouse_selection)
         self.bind('<Key>', self.block_edit)
 
         # Keep the Tk widget editable internally so mouse selection and
         # clipboard operations work, but reject keyboard modifications.
         self.read_only = True
+        self.selection_anchor = None
 
     def set_writable(self, writable):
         self.read_only = not writable
@@ -99,6 +103,36 @@ class ConsoleText(tkinter.Text):
             return ''
         return self.get(ranges[0], ranges[1])
 
+    def start_mouse_selection(self, event):
+        index = self.index(f"@{event.x},{event.y}")
+        self.focus_set()
+        self.tag_remove('sel', '1.0', 'end')
+        self.mark_set('insert', index)
+        self.selection_anchor = index
+        return 'break'
+
+    def extend_mouse_selection(self, event):
+        if self.selection_anchor is None:
+            return 'break'
+
+        current = self.index(f"@{event.x},{event.y}")
+        start, end = self.selection_anchor, current
+
+        if self.compare(start, '>', end):
+            start, end = end, start
+
+        self.tag_remove('sel', '1.0', 'end')
+
+        if start != end:
+            self.tag_add('sel', start, end)
+
+        self.mark_set('insert', current)
+        return 'break'
+
+    def finish_mouse_selection(self, event):
+        self.selection_anchor = None
+        return 'break'
+
     def copy_selection(self, event=None):
         text = self.selected_text()
         if text:
@@ -129,7 +163,8 @@ class ConsoleText(tkinter.Text):
         if lines > self.linelimit:
             self.delete('1.0', str(lines - self.linelimit) + '.0')
         self.insert('end',val,'stderr' if is_stderr else 'stdout')
-        self.see('end')
+        if not self.tag_ranges('sel'):
+            self.see('end')
 
     def limit(self, val):
         self.linelimit = val
