@@ -14,7 +14,7 @@ exec_prefix = @exec_prefix@
 
 QFLOW_LIB_DIR = @QFLOW_LIB_DIR@
 
-TECH_DIRS = osu050 osu035 osu035_redm4 osu018 gscl45nm
+TECH_DIRS = osu050 osu035 osu035_redm4 osu018 gscl45nm edu14
 
 TECHINSTALL = @DIST_DIR@/share/qflow/tech
 

@@ -7,6 +7,9 @@ tech/osu035/Makefile
 tech/osu035_redm4/Makefile
 tech/osu050/Makefile
 tech/gscl45nm/Makefile
+tech/edu14/Makefile
+__pycache__/
+*.pyc
 config.status
 config.cache
 config.log

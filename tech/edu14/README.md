@@ -1,0 +1,64 @@
+# EDU14 technology profile for Qflow
+
+This profile connects the EDU14 synthetic digital PDK to Qflow's
+synthesis, placement, and routing stages.
+
+The setup is currently limited to the routed-DEF milestone:
+
+- Yosys synthesis
+- Graywolf placement
+- Qrouter detailed routing
+- pre- and post-route timing where supported by Qflow
+
+EDU14 does not yet provide transistor-level GDS, Magic rules, or SPICE
+models, so Qflow's `migrate`, `drc`, `lvs`, `gdsii`, and `display` stages
+are not supported.
+
+## Requirements
+
+Build Qflow and ensure `yosys`, `graywolf`, and `qrouter` are available.
+Keep the EDU14 PDK beside the Qflow checkout:
+
+    ~/pdk/edu14
+    ~/pdk/qflow
+
+When Qflow is installed elsewhere, set:
+
+    export EDU14_PDK_ROOT=$HOME/pdk/edu14
+    export QFLOW_TECH_DIR=$HOME/pdk/qflow/tech
+
+## Corner selection
+
+The default corner is `tt_025C_0v80`. Override it for the whole run:
+
+    export EDU14_QFLOW_CORNER=ss_125C_0v72
+
+Supported values are:
+
+- `tt_025C_0v80`
+- `ss_125C_0v72`
+- `ff_m40C_0v88`
+
+Changing the corner requires a fresh Qflow project so synthesis and timing
+do not mix library files.
+
+## Project example
+
+    mkdir -p /tmp/edu14_qflow/source
+    cp design.v /tmp/edu14_qflow/source/
+    cd /tmp/edu14_qflow
+    qflow -T edu14 design synthesize
+    qflow -T edu14 design place
+    qflow -T edu14 design route
+
+Graywolf parameters are generated from EDU14's canonical layer, via, and
+nominal RC data:
+
+    python3 ~/pdk/qflow/scripts/generate_edu14_tech.py
+
+The generated abstract SPICE shells support netlist conversion only and
+contain no devices.
+
+Qflow currently permits signal routing on met1-met10. EDU14 pins begin on
+met3, so the profile limits the stack to met1-met10 but does not yet express
+a minimum signal-routing layer.

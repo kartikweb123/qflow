@@ -1,0 +1,3 @@
+# EDU14 Magic support has not been implemented yet.
+# This placeholder lets Qflow initialize a routed-DEF project.
+# Do not use display, migrate, DRC, LVS, or GDS stages yet.

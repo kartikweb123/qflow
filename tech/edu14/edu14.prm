@@ -1,0 +1,17 @@
+;
+; EDU14 placeholder parameters for Vesta/Magic.
+; EDU14 has no transistor-level device models. These values are inherited
+; from Qflow's educational dummy technologies and are not EDU14 data.
+;
+lambda  0.01
+capga   .0115
+capda   0.0012
+capdp   0.0013
+cappda  0.00260
+cappdp  0.00090
+lowthresh  0.5
+highthresh 0.5
+cntpullup 0
+diffperim 0
+subparea 0
+diffext 0

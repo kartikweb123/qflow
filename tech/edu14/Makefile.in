@@ -1,0 +1,30 @@
+#
+# qflow project included technology edu14 files
+#
+
+INSTALL = @INSTALL@
+QFLOW_LIB_DIR = @QFLOW_LIB_DIR@
+
+TECH_FILES = edu14.sh edu14.par edu14.prm edu14.magicrc
+TECH_FILES += edu14_sc_abstract.sp README.md
+
+TECHINSTALL = @DIST_DIR@/share/qflow/tech
+
+all:
+	@echo "EDU14 technology files are ready"
+
+install:
+	@echo "Installing EDU14 technology files"
+	$(INSTALL) -d $(DESTDIR)$(TECHINSTALL)/edu14
+	for target in $(TECH_FILES); do \
+		$(INSTALL) $$target $(DESTDIR)$(TECHINSTALL)/edu14 ;\
+	done
+
+clean:
+	@echo "No generated EDU14 technology files"
+
+distclean:
+	@echo "No generated EDU14 technology files"
+
+uninstall:
+	$(RM) -rf $(DESTDIR)$(TECHINSTALL)/edu14
