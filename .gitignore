@@ -29,6 +29,8 @@ scripts/qflow
 scripts/qflow-toml
 scripts/qflow.sh
 scripts/qflow_toml.py
+scripts/*.py
+scripts/*.tcl
 scripts/ybuffer.tcl
 scripts/ypostproc.tcl
 src/blif2BSpice
@@ -36,6 +38,14 @@ src/blif2Verilog
 src/blifFanout
 src/spice2delay
 src/vesta
+src/DEF2Verilog
+src/addspacers
+src/rc2dly
+src/vlog2Cel
+src/vlog2Def
+src/vlog2Spice
+src/vlog2Verilog
+src/vlogFanout
 tech/osu018/osu018.magicrc
 tech/osu035/osu035.magicrc
 tech/osu035_redm4/osu035_redm4.magicrc
