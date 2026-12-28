@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import datetime
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -465,6 +466,32 @@ def prepare_working_directory(project):
     )
 
 
+def archive_existing_project(project):
+    root = project.working_dir
+
+    if not root.exists():
+        return None
+
+    if project.config_path.is_relative_to(root):
+        raise ValueError(
+            "--fresh refuses to archive a directory containing the config"
+        )
+
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    backup = root.with_name(f"{root.name}.bak-{stamp}")
+    suffix = 1
+
+    while backup.exists():
+        backup = root.with_name(
+            f"{root.name}.bak-{stamp}-{suffix}"
+        )
+        suffix += 1
+
+    root.rename(backup)
+    print(f"Archived existing project: {backup}")
+    return backup
+
+
 def qflow_commands(project, qflow):
     prep = [
         qflow,
@@ -520,8 +547,16 @@ def command_render(project):
     )
 
 
-def command_run(project, qflow, dry_run):
+def command_run(project, qflow, dry_run, fresh):
     validate_edu14(project)
+
+    if fresh and dry_run:
+        print(
+            f"Fresh run would archive: {project.working_dir}"
+        )
+    elif fresh:
+        archive_existing_project(project)
+
     prepare_working_directory(project)
 
     if dry_run:
@@ -569,6 +604,11 @@ def main():
                 action="store_true",
                 help="Prepare files and print commands only",
             )
+            command.add_argument(
+                "--fresh",
+                action="store_true",
+                help="Archive an existing working directory before running",
+            )
 
     args = parser.parse_args()
 
@@ -584,6 +624,7 @@ def main():
                 project,
                 args.qflow,
                 args.dry_run,
+                args.fresh,
             )
     except (
         FileNotFoundError,
