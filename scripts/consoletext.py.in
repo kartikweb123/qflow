@@ -72,15 +72,44 @@ class ConsoleText(tkinter.Text):
         self.bind('<ButtonPress-1>', self.start_mouse_selection)
         self.bind('<B1-Motion>', self.extend_mouse_selection)
         self.bind('<ButtonRelease-1>', self.finish_mouse_selection)
+        self.bind('<MouseWheel>', self.on_user_scroll, add='+')
+        self.bind('<Button-4>', self.on_user_scroll, add='+')
+        self.bind('<Button-5>', self.on_user_scroll, add='+')
         self.bind('<Key>', self.block_edit)
 
         # Keep the Tk widget editable internally so mouse selection and
         # clipboard operations work, but reject keyboard modifications.
         self.read_only = True
         self.selection_anchor = None
+        self.follow_output = True
+        self.follow_callback = None
 
     def set_writable(self, writable):
         self.read_only = not writable
+
+    def set_follow_callback(self, callback):
+        self.follow_callback = callback
+        callback(self.follow_output)
+
+    def set_follow(self, follow, notify=True):
+        self.follow_output = bool(follow)
+        if self.follow_output:
+            self.see('end')
+        if notify and self.follow_callback is not None:
+            self.follow_callback(self.follow_output)
+        return 'break'
+
+    def is_at_bottom(self):
+        first, last = self.yview()
+        return first <= 0.0 or last >= 0.999
+
+    def check_follow_position(self):
+        if self.follow_output and not self.is_at_bottom():
+            self.set_follow(False)
+
+    def on_user_scroll(self, event=None):
+        self.after_idle(self.check_follow_position)
+        return None
 
     def block_edit(self, event):
         if not self.read_only:
@@ -112,6 +141,7 @@ class ConsoleText(tkinter.Text):
     def start_mouse_selection(self, event):
         index = self.index(f"@{event.x},{event.y}")
         self.focus_set()
+        self.set_follow(False)
         self.tag_remove(self.selection_tag, '1.0', 'end')
         self.mark_set('insert', index)
         self.selection_anchor = index
@@ -166,11 +196,23 @@ class ConsoleText(tkinter.Text):
         return 'break'
 
     def write(self, val, is_stderr=False):
+        selection_active = bool(
+            self.tag_ranges(self.selection_tag)
+            or self.tag_ranges('sel')
+        )
+
+        if (
+            self.follow_output
+            and not selection_active
+            and not self.is_at_bottom()
+        ):
+            self.set_follow(False)
+
         lines = int(self.index('end-1c').split('.')[0])
         if lines > self.linelimit:
             self.delete('1.0', str(lines - self.linelimit) + '.0')
         self.insert('end',val,'stderr' if is_stderr else 'stdout')
-        if not self.tag_ranges(self.selection_tag):
+        if self.follow_output and not selection_active:
             self.see('end')
 
     def limit(self, val):

@@ -1266,13 +1266,26 @@ class QflowManager(ttk.Frame):
                 command=lambda: self.text_box.copy_all())
         self.rightpane.console.header.copy_all_button.pack(side = 'right', padx = 2)
 
+        self.follow_output = tkinter.BooleanVar(self.root)
+        self.follow_output.set(True)
+        self.rightpane.console.header.follow_check = ttk.Checkbutton(
+                self.rightpane.console.header, text="Follow",
+                variable=self.follow_output,
+                command=lambda: self.text_box.set_follow(
+                    self.follow_output.get(), notify=False))
+        self.rightpane.console.header.follow_check.pack(side = 'right', padx = 5)
+        tooltip.ToolTip(
+            self.rightpane.console.header.follow_check,
+            text="Automatically follow new log output")
+
         self.text_box = ConsoleText(self.rightpane.console, wrap='word', height = 24)
+        self.text_box.set_follow_callback(self.follow_output.set)
         self.text_box.pack(side='left', fill='both', expand='true')
         console_scrollbar = ttk.Scrollbar(self.rightpane.console)
         console_scrollbar.pack(side='right', fill='y')
         # attach console to scrollbar
         self.text_box.config(yscrollcommand = console_scrollbar.set)
-        console_scrollbar.config(command = self.text_box.yview)
+        console_scrollbar.config(command = self.console_scroll)
 
         # Add button bar at the bottom of the window
         self.botpane.bbar = ttk.Frame(self.botpane)
@@ -1306,6 +1319,11 @@ class QflowManager(ttk.Frame):
         pane.paneconfig(self.mainpane, stretch='always')
         pane.paneconfig(self.botpane, stretch='never', minsize=36)
         self.root.minsize(1000, 650)
+
+    def console_scroll(self, *args):
+        self.text_box.yview(*args)
+        self.text_box.after_idle(
+            self.text_box.check_follow_position)
 
     def print(self, message, file=None, end='\n', flush=False):
         # Local print routine.  
