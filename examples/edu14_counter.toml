@@ -30,6 +30,9 @@ options = ""
 [mbit]
 enabled = true
 max_width = 4
+debank_types = []
+debank_buses = []
+debank_instances = []
 
 [dft]
 enabled = false

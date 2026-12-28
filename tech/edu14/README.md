@@ -69,6 +69,11 @@ original netlist as `<module>_prembit.v`.
 The maximum bank width defaults to 4. Override it in `project_vars.sh`
 with `set mbit_width = 8` before running MBIT.
 
+Selected banks can be expanded back into single-bit cells through
+`mbit_bank.py` options or the TOML keys `debank_types`,
+`debank_buses`, and `debank_instances`. Wildcards such as
+`EDFF4_*` or `cpuregs*` are supported.
+
 Qflow selects the `__abc.lib` Liberty view for Yosys mapping. It contains
 every logical cell except the MUX8 family, which is retained in the full
 Liberty file for STA and explicit instantiation.

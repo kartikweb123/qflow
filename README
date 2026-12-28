@@ -46,6 +46,20 @@ qflow-toml run examples/edu14_counter.toml
 Generated variables are kept in `project_vars.sh`. Manual shell overrides
 can be placed in `project_vars.local.sh` and are sourced automatically.
 
+MBIT banks can be selectively expanded again after banking:
+
+```toml
+[mbit]
+enabled = true
+max_width = 4
+debank_types = ["EDFF4_X1"]
+debank_buses = ["cpuregs*"]
+debank_instances = ["qflow_mbit_EDFF2_000001"]
+```
+
+Patterns use shell-style wildcards. A bank is debanked when any type, bus,
+or instance pattern matches.
+
 See full instructions on http://opencircuitdesign.com/qflow/
 
 The ./configure needs arguments for each tool of the tool

@@ -111,6 +111,16 @@ if ( ${?flopcells} ) then
    set floplist = "${flopcells}"
 endif
 
+if ( ! ${?mbit_debank_types} ) then
+   set mbit_debank_types = ""
+endif
+if ( ! ${?mbit_debank_buses} ) then
+   set mbit_debank_buses = ""
+endif
+if ( ! ${?mbit_debank_instances} ) then
+   set mbit_debank_instances = ""
+endif
+
 echo "Banking ${floplist}, maximum width ${mbit_width}" \
    |& tee -a ${logfile}
 python3 ${banker} \
@@ -119,6 +129,9 @@ python3 ${banker} \
    --liberty ${libertyfile} \
    --top ${modulename} \
    --flop-cells "${floplist}" \
+   --debank-types "${mbit_debank_types}" \
+   --debank-buses "${mbit_debank_buses}" \
+   --debank-instances "${mbit_debank_instances}" \
    --max-width ${mbit_width} \
    --yosys ${yosysexe} \
    --work-dir ${workdir} \

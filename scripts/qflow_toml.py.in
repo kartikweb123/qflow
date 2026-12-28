@@ -343,6 +343,25 @@ def render_project_vars(project):
             raise ValueError("[mbit].max_width must be 2, 4, or 8")
         lines.append(f"set mbit_width = {width}")
 
+    for key, variable in [
+        ("debank_types", "mbit_debank_types"),
+        ("debank_buses", "mbit_debank_buses"),
+        ("debank_instances", "mbit_debank_instances"),
+    ]:
+        raw = mbit.get(key, [])
+        if isinstance(raw, str):
+            raw = [raw]
+        if not isinstance(raw, list) or not all(
+            isinstance(item, str) for item in raw
+        ):
+            raise ValueError(
+                f"[mbit].{key} must be an array of strings"
+            )
+        lines.append(
+            f"set {variable} = "
+            + tcsh_string(" ".join(raw))
+        )
+
     placement = require_table(config, "placement")
     graphics = placement.get("graphics", False)
     lines.append(
