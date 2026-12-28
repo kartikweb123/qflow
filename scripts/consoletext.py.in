@@ -63,11 +63,35 @@ class ConsoleText(tkinter.Text):
         self.bind('<Command-a>', self.select_all)
         self.bind('<Button-3>', self.show_menu)
         self.bind('<<Copy>>', self.copy_selection)
+        self.bind('<Key>', self.block_edit)
 
-        self.config(state='disabled')
+        # Keep the Tk widget editable internally so mouse selection and
+        # clipboard operations work, but reject keyboard modifications.
+        self.read_only = True
 
     def set_writable(self, writable):
-        self.config(state='normal' if writable else 'disabled')
+        self.read_only = not writable
+
+    def block_edit(self, event):
+        if not self.read_only:
+            return None
+
+        navigation = {
+            'Left', 'Right', 'Up', 'Down', 'Home', 'End',
+            'Prior', 'Next', 'Shift_L', 'Shift_R',
+            'Control_L', 'Control_R', 'Alt_L', 'Alt_R',
+            'Meta_L', 'Meta_R', 'Caps_Lock',
+        }
+
+        if event.keysym in navigation:
+            return None
+
+        if (event.state & 0x4) and event.keysym.lower() in (
+            'c', 'a',
+        ):
+            return None
+
+        return 'break'
 
     def selected_text(self):
         ranges = self.tag_ranges('sel')
@@ -89,10 +113,8 @@ class ConsoleText(tkinter.Text):
         return 'break' if event is not None else None
 
     def select_all(self, event=None):
-        self.set_writable(True)
         self.tag_add('sel', '1.0', 'end-1c')
         self.mark_set('insert', '1.0')
-        self.set_writable(False)
         return 'break' if event is not None else None
 
     def show_menu(self, event):
@@ -103,13 +125,11 @@ class ConsoleText(tkinter.Text):
         return 'break'
 
     def write(self, val, is_stderr=False):
-        self.set_writable(True)
         lines = int(self.index('end-1c').split('.')[0])
         if lines > self.linelimit:
             self.delete('1.0', str(lines - self.linelimit) + '.0')
         self.insert('end',val,'stderr' if is_stderr else 'stdout')
         self.see('end')
-        self.set_writable(False)
 
     def limit(self, val):
         self.linelimit = val
