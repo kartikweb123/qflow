@@ -45,12 +45,16 @@ if ( ! -f ${sourcev} ) then
 endif
 
 if ( -f ${layoutdir}/${modulename}_unroute.def ) then
-   echo "Error: placement already exists; MBIT must run before placement." \
+   if ( -M ${layoutdir}/${modulename}_unroute.def >= -M ${sourcev} ) then
+      echo "Error: placement already exists; MBIT must run before placement." \
+         |& tee -a ${logfile}
+      echo "Use a fresh project if placement must be repeated." \
+         |& tee -a ${logfile}
+      echo "MBIT FLOW FAILED" >> ${logfile}
+      exit 1
+   endif
+   echo "Ignoring stale placement from an older synthesis run." \
       |& tee -a ${logfile}
-   echo "Use a fresh project if placement must be repeated." \
-      |& tee -a ${logfile}
-   echo "MBIT FLOW FAILED" >> ${logfile}
-   exit 1
 endif
 
 if ( ! -f ${backupv} ) then
